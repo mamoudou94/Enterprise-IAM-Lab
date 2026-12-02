@@ -1,0 +1,16 @@
+# Keep recordings, secrets, and local artifacts out of the repository
+*.mkv
+*.mp4
+*.mov
+*.avi
+*.pfx
+*.p12
+*.pem
+*.key
+*.kdbx
+*.env
+.env.*
+secrets/
+private/
+recordings/
+*.bak
