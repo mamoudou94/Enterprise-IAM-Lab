@@ -1,5 +1,54 @@
 # IAM-005 — Build a Delegated Helpdesk Administration Server
 
+
+## 1. Project Goal and IAM Concepts
+
+### Main Goal
+
+Design and implement a secure, centralized Active Directory administration environment using **delegated permissions, security groups, and Group Policy**.
+
+The goal is to allow authorized IT administrators to perform specific administrative tasks without granting unnecessary privileges or requiring direct access to domain controllers.
+
+In this lab, we configured **UTIL01** as a dedicated management server, delegated HR password-reset permissions to a helpdesk administrator, and restricted unauthorized access to the server.
+
+### IAM Concepts Covered
+
+| IAM Concept | How We Applied It |
+|---|---|
+| **Authentication (AuthN)** | Authenticated administrators using Active Directory domain credentials. |
+| **Authorization (AuthZ)** | Controlled who could sign in to UTIL01 and which Active Directory operations they could perform. |
+| **Role-Based Access Control (RBAC)** | Used security groups to assign permissions based on administrative responsibilities. |
+| **Least Privilege** | Allowed HR password resets without granting Domain Admin privileges. |
+| **Delegated Administration** | Delegated password-reset permissions to `GG-Helpdesk-Password-Reset` on the HR OU. |
+| **Privileged Account Separation** | Separated the standard account `mamoudou.barry` from the administrative account `adm.mamoudou.barry`. |
+| **Centralized Access Management** | Used Group Policy to manage sign-in permissions on UTIL01. |
+| **Access Validation** | Tested both authorized and unauthorized operations to verify access restrictions. |
+
+### Expected Security Outcomes
+
+After completing this implementation:
+
+- `adm.mamoudou.barry` can sign in to UTIL01 and perform authorized administrative tasks.
+- The administrator can reset passwords for employees in the HR OU.
+- Password-reset attempts against Finance users are denied.
+- The standard account `mamoudou.barry` cannot sign in to UTIL01.
+- Server access permissions are centrally managed through Group Policy.
+- Helpdesk administrators do not require Domain Admin privileges.
+
+### Key IAM Engineering Takeaway
+
+**Authentication verifies identity, while authorization determines what that identity is allowed to access or perform.**
+
+This lab implemented two independent authorization controls:
+
+1. **Management Server Access:** Group Policy determines which administrators can sign in to UTIL01.
+2. **Active Directory Access:** Security group membership and delegated permissions determine which Active Directory operations those administrators can perform.
+
+**Primary IAM Focus:** Authorization, Role-Based Access Control, Least Privilege, and Delegated Administration.
+
+**Supporting IAM Concept:** Active Directory Authentication.
+
+
 **BarryTech Enterprise IAM Lab**  
 **Domain:** `corp.barry-tech.com` · **Date:** December 5, 2026  
 **Outcome:** A dedicated admin account can use UTIL01 to reset HR passwords, but not Finance passwords. UTIL01 access is managed centrally using Group Policy.
