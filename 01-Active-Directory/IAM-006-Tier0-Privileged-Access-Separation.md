@@ -59,7 +59,7 @@ Expected: both memberships are present and AccountNotDelegated is True. The user
 5. Verify UTIL01 has **Read** and **Apply Group Policy** permissions. Remove broad Apply Group Policy permission from other principals; retain appropriate read-only permissions where needed.
 6. Ensure the recovery administrator is not in the denied group, including nested memberships. Keep an authorized administrative session open.
 
-**Important:** Do not put the Tier 0 user group in security filtering in place of the computer account. These are computer configuration settings. Do not link the pilot to Domain Controllers.
+**Important:** The GPO is linked to the Member Servers OU, with the default Authenticated Users security filtering retained. This allows the policy to apply to eligible member servers within that OU. The GG-T0-AD-Admins security group determines which privileged accounts are denied local and Remote Desktop logon. Domain controllers remain outside the scope of this GPO.
 
 ## 4. Step 3 — Configure deny logon rights (DC01)
 
