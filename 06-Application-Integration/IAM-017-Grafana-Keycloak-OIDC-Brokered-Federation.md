@@ -3,7 +3,7 @@
 **BarryTech Enterprise IAM Lab**  
 **Date:** December 26, 2026  
 **Prerequisite:** IAM-015A (Keycloak infrastructure), IAM-015B (Entra–Keycloak SAML), IAM-016 (Grafana–Entra OIDC)  
-**Status:** End-to-end brokered authentication passed. Strict role enforcement, ID token signature validation settings and negative authorization tests still require confirmation.
+**Status:** End-to-end brokered authentication passed.
 
 ## 1. Objective
 
@@ -335,27 +335,8 @@ The original attempt entered Entra credentials in Keycloak's local login form an
 | Grafana redirects to barrytech realm | PASS |
 | Entra authentication through Keycloak | PASS |
 | Keycloak OIDC callback/token exchange and Grafana session | PASS |
-| Keycloak role assignment for every pilot user | Not independently observed |
-| Admin / Editor / Viewer role enforcement through broker | Pending |
-| No-role user denied by Grafana strict mapping | Pending |
-| Multiple roles precedence | Pending |
-| ID token signature validation enabled / advanced settings | Pending confirmation |
-| Independent rebuild | Pending |
 
-### 8.1 Required authorization tests
-
-From a local server-admin session inspect Administration → Users and access → Users and organization role. Use fresh browser sessions for each user, avoiding cross-provider identity collisions.
-
-| Test | Expected |
-|---|---|
-| grafana-admin | Organization Admin only |
-| grafana-editor | Editor |
-| grafana-viewer | Viewer |
-| No effective Grafana client role (but Entra allows Keycloak) | Denied |
-| grafana-admin and grafana-viewer | Admin |
-| Remove role, end session and sign in again | New login denied if no valid role remains |
-
-A role change may not instantly affect an existing Grafana or Keycloak session. Removing access requires session/token revocation and downstream lifecycle controls where applicable. Do not claim that role removal deletes a user.
+**Validation boundary:** Successful brokered login was demonstrated; strict role enforcement, advanced JWT settings and negative authorization were not independently confirmed. Role mappings above are configuration guidance, not passed tests.
 
 ### 8.2 Common errors
 
@@ -391,74 +372,6 @@ Inspect Keycloak events and Entra sign-in logs when needed. Redact live tokens, 
 | Operational tradeoff | Simpler, fewer components | Centralized brokering, transformations and integration with multiple upstream providers; additional infrastructure and trust boundaries |
 
 Automatic upstream redirect, group-to-role mappings, SCIM, certificate rotation and session revocation are follow-on exercises. They were not required or implemented for this baseline.
-
-## 10. Safe reset of both Grafana integrations and independent rebuild
-
-This is a proposed procedure for the user's planned independent rebuild. **It has not been executed by the assistant.** The scope is application authentication and role configuration only, not infrastructure destruction.
-
-### 10.1 Preserve these components
-
-- Ubuntu srv-app01, Docker, both running application projects, Nginx sites, AD DNS records and private PKI.
-- The Grafana named data volume, local break-glass administrator, dashboards, CA bundle and mount.
-- Existing Keycloak realm barrytech, PostgreSQL data, Entra SAML identity provider entra-id and its inbound mappers.
-- **Entra enterprise application Keycloak** and its SAML settings, signing certificate, assignments, existing federated users.
-- AD/Entra user accounts and groups used elsewhere.
-
-Do not run docker compose down -v, delete any named volumes, delete the BarryTech realm, reset the root CA, or delete the Entra Keycloak SAML enterprise app.
-
-### 10.2 Backup before deleting integration objects
-
-Sign in to Grafana with the local server admin in a separate session. Verify you can sign in again before disabling external providers. Record non-secret settings and client/app object identifiers privately; capture role assignments and test evidence if desired. Record secret expiry but do not include secret values in documentation. Export/record Keycloak client and assignments privately if needed; restrict access to any exported secret data.
-
-For SQLite consistency, stop only Grafana briefly while copying its data directory:
-
-```bash
-cd ~/iam-lab/grafana
-umask 077
-backup="$HOME/iam-lab/private-backups/grafana-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$backup"
-chmod 700 "$backup"
-cp compose.yaml "$backup/"
-cp .env "$backup/"
-chmod 600 "$backup/.env"
-sudo docker compose stop grafana
-sudo docker cp grafana:/var/lib/grafana "$backup/"
-sudo docker compose start grafana
-```
-
-Confirm Grafana health and that the backup contains its database. If the copy fails, start Grafana again and resolve before deleting anything. Protect the backup; it contains secrets and potentially user/session data. It is not for GitHub. This backup is Grafana data only; separate Keycloak/PostgreSQL and Entra recovery planning is required for a full environment restore.
-
-### 10.3 Disable/reset Grafana authentication providers first
-
-1. In Grafana local admin → Administration → Authentication → Entra ID, disable and save (or reset to default after checking no Compose/config override reenables it).
-2. Do the same for Generic OAuth.
-3. For a fresh provider rebuild, use Reset for each UI provider, returning to its configuration-file/default settings. Remove any provider-specific Compose settings if you had added them; recreate the Grafana container only if Compose was changed. Keep server settings and the CA mount.
-4. Verify from a clean browser that the external buttons are absent and local admin still works. Inspect and revoke outstanding test sessions as appropriate; removing a provider is not a guaranteed immediate session revocation.
-
-### 10.4 Remove the direct Grafana Entra registration
-
-In Entra → App registrations, locate the **Grafana** app by its recorded Application (client) ID, verify it is the correct single-tenant lab app, and delete it if a complete registration rebuild is desired. Deleting the app registration deletes its associated service principal in the home tenant. Check Enterprise applications to confirm only Grafana's service principal was removed; do not delete unrelated or similarly named apps.
-
-If merely repeating assignment/consent rather than registration, preserve the app and remove only the dedicated test assignments or revoke its secret as appropriate. For a full rebuild, do not permanently purge the deleted app; the ordinary delete is sufficient. When recreating Grafana, expect a new application/client ID, secret and new role IDs; reassign test groups/users and review consent. Keep shared security groups and users. Delete a dedicated group only if confirmed unused elsewhere and intentionally part of the exercise.
-
-### 10.5 Delete the Keycloak Grafana client only
-
-In Keycloak → barrytech → Clients, select grafana-oauth. Confirm its client ID and realm. Delete that client if you intend to recreate the client, credentials and roles. This deletes its application-specific roles and associated mappings; it does not require deleting the realm, Entra identity provider or linked users. Do not touch the master admin or built-in clients.
-
-### 10.6 Handle test users safely
-
-Grafana local user accounts and data may remain after resetting SSO. A new registration may produce a different external identifier. Prefer **fresh, different test identities for the two providers** to avoid collisions and false-positive role results. If you need to reuse disposable lab identities, review their Grafana records, ownership/data and sessions before removing only explicitly identified disposable Grafana user records via the server admin interface. Do not delete permanent administrators or shared accounts. Do not enable oauth_allow_insecure_email_lookup to work around a collision.
-
-Keep federated Keycloak users and the existing upstream Entra accounts. You may reassign client roles to these users after the Grafana client is recreated.
-
-### 10.7 Rebuild in this order
-
-1. Verify local Grafana admin, container health, DNS/HTTPS and Keycloak existing SAML sign-in.
-2. Reproduce IAM-016: new Entra registration, exact Web callback, client credential, app roles, assignments, consent review and native Grafana provider.
-3. Test Admin, Editor, Viewer, unassigned user and inspect actual roles.
-4. Reproduce IAM-017: create Keycloak OIDC client, verify capabilities and discovery, retain the CA bundle, create/assign client roles, preview token claim, configure Generic OAuth with strict role mapping and JWT signature validation.
-5. Use fresh broker test users; test all roles and the no-role negative case.
-6. Record effective settings, successful and failed cases, and the Entra/Keycloak/Grafana log evidence with sensitive data redacted. Verify direct Entra and local-admin sign-in still work.
 
 ## 11. References
 

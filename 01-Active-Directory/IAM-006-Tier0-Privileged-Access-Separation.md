@@ -18,8 +18,8 @@ The lower-tier policy is linked to the Member Servers OU. UTIL01 was the first s
 | SYNC01 | Tier 0 identity synchronization server |
 | UTIL01 | Lower-tier member server for delegated helpdesk administration |
 | FILE01 | Lower-tier file server |
-| `adm.Alpha.Barry` | Dedicated Tier 0 domain administrator |
-| `adm.mamoudou.barry` | Dedicated delegated helpdesk administrator (Tier 2 role) |
+| `adm.tier0` | Dedicated Tier 0 domain administrator |
+| `adm.tier1` | Dedicated delegated helpdesk administrator (Tier 2 role) |
 | `GG-T0-AD-Admins` | Tier 0 identities targeted by the deny rights |
 | `GPO-Tier0-Logon-Restrictions` | Centrally enforces Tier 0 logon restrictions on lower-tier member servers |
 | `GPO-Tier0-Server-Admin-Access` | Controls administrative access to Tier 0 member servers |
@@ -31,7 +31,7 @@ The lower-tier policy is linked to the Member Servers OU. UTIL01 was the first s
 **Why:** Separate everyday and helpdesk identities from highly privileged domain administration.
 
 1. Open Active Directory Users and Computers (ADUC).
-2. Locate the dedicated account `adm.Alpha.Barry`.
+2. Locate the dedicated account `adm.tier0`.
 3. Under account properties, **Member Of**, verify membership in **Domain Admins** and the custom security group `GG-T0-AD-Admins`. Create the custom group as a Global Security group if rebuilding the lab.
 4. Under **Account > Account options**, select **Account is sensitive and cannot be delegated**.
 5. Apply the changes.
@@ -41,9 +41,9 @@ The custom group defines which identities the lower-tier deny policy targets. Do
 Optional verification on DC01 with the AD PowerShell module:
 
 ```powershell
-Get-ADPrincipalGroupMembership 'adm.Alpha.Barry' |
+Get-ADPrincipalGroupMembership 'adm.tier0' |
   Select-Object Name
-Get-ADUser 'adm.Alpha.Barry' -Properties AccountNotDelegated |
+Get-ADUser 'adm.tier0' -Properties AccountNotDelegated |
   Select-Object SamAccountName, AccountNotDelegated
 Get-ADGroupMember 'GG-T0-AD-Admins'
 ```
@@ -174,7 +174,7 @@ Verify that GPO-Tier0-Server-Admin-Access appears in the applied GPOs, the lower
 
 | Test | Expected result |
 |---|---|
-| `adm.Alpha.Barry` signs in to SYNC01 | Allowed |
+| `adm.tier0` signs in to SYNC01 | Allowed |
 | Tier 1 administrator signs in | Denied |
 | Tier 2 administrator signs in | Denied |
 | Helpdesk administrator signs in | Denied |
@@ -196,14 +196,6 @@ The GPO configuration was confirmed in the supplied screenshot, and this section
 **Rollback:** From DC01, using an unaffected authorized administrator, correct the affected GPO or disable its specific link if necessary. Refresh policy on UTIL01 using the recovery session, inspect both effective deny rights, and verify approved access again. If settings remain in effect, explicitly restore the previously recorded approved deny lists through a scoped policy; do not assume unlinking alone restores every security setting. Do not weaken domain-wide policies to recover one server.
 
 ## 8. Evidence and security boundaries
-
-Optional evidence to export for the portfolio (not yet captured):
-
-- GPO Scope and Settings showing the link, Authenticated Users filtering and two deny rights.
-- `gpresult /h C:\Temp\IAM-006-UTIL01.html /scope computer` (create the directory first).
-- Sanitized Tier 0 group membership and AccountNotDelegated output.
-- Separate denied and allowed console/RDP test records; Security log events 4625 and 4624 where auditing is enabled. Check account, logon type, status and timestamp.
-- Computer policy reports confirming DC01, DC02 and SYNC01 are outside the lower-tier policy scope, and SYNC01 receives the Tier 0 server GPO.
 
 Never publish passwords, authentication tokens or sensitive logs.
 

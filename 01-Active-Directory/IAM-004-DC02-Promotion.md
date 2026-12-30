@@ -144,32 +144,10 @@ Verified:
 
 **Root cause confirmed:** `Windows2025Forest` / `Windows2025Domain` were incompatible with promoting a Windows Server 2022 DC.
 
-**Resolution verified:** The environment now reports `Windows2016Forest` / `Windows2016Domain`, and DC02 promotion succeeded. **Record the exact remediation steps only if recovered from actual logs or work notes; they have not been supplied.**
+**Resolution verified:** The environment now reports `Windows2016Forest` / `Windows2016Domain`, and DC02 promotion succeeded. The exact remediation steps were not captured.
 
 **Engineering lesson:** Check the forest/domain functional levels and supported DC operating-system versions **before** selecting a mixed-version DC design.
 
-## 6. Remaining infrastructure work — separate milestones
+## Scope of validation
 
-- Review and standardize internal DNS client resolver settings on both DCs, including IPv6 where applicable.
-- Confirm time synchronization and design FSMO placement (especially PDC Emulator, since DC01 is on a personal Hyper-V host).
-- Perform a controlled DC01-offline service availability test.
-- Implement and test supported DC System State backup/recovery.
-- Document any future evidence rather than retroactively marking these tests complete.
-
-## 7. Barry-Tech Academy recording notes
-
-**Show briefly:** Existing-domain promotion choice, initial replication source selection, functional-level compatibility issue, successful promotion, `Get-ADDomainController`, `repadmin`, DNS SRV results.
-
-**Avoid repeating:** AD DS and DNS fundamentals already taught in the PowerPoint and DC01 episodes.
-
-**Do not publish:** Passwords, DSRM secret, tokens, unredacted sensitive infrastructure information.
-
-## 8. GitHub placement
-
-Save as:
-
-`01-Active-Directory/IAM-004-DC02-Promotion.md`
-
-Suggested commit message:
-
-`Document DC02 promotion, replication, and DNS verification`
+The documented checks establish promotion, replication, DNS, SYSVOL and NETLOGON health. A controlled outage or disaster-recovery test is outside this milestone's validated scope.

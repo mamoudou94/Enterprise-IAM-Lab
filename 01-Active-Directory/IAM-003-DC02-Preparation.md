@@ -2,8 +2,7 @@
 
 **Project:** Enterprise Hybrid Identity & Access Management Lab  
 **Track:** Phase 1 — Active Directory Infrastructure  
-**Status:** Domain joined; DC02 promotion pending  
-**Recording:** DC02 preparation / DNS troubleshooting / GUI domain join (exact OBS filename not yet recorded)
+**Status:** Domain join completed; subsequent promotion documented in IAM-004  
 
 ## Objective
 
@@ -19,7 +18,6 @@ Deploy Windows Server 2022 as a Proxmox virtual machine and join it to the exist
 | AD domain | `corp.barry-tech.com` |
 | Lab network | `192.168.1.0/24` |
 | Gateway | `192.168.1.254` |
-| DC02 IPv4 | **Not yet recorded — add actual assigned address** |
 | DC02 DNS | Internal AD DNS at DC01 (`192.168.1.110`); review any IPv6 DNS configuration |
 
 ## Completed implementation
@@ -42,7 +40,7 @@ Deploy Windows Server 2022 as a Proxmox virtual machine and join it to the exist
 
 **Suspected cause:** Incorrect default resolver configuration, potentially external IPv6 DNS servers. Prior lab experience involved IPv6 resolver interference, but this incident's *exact root cause has not been confirmed*.
 
-**Fix applied:** DNS configuration was changed. **Record the specific setting or command used before publishing this as a case study.** Do not claim that disabling IPv6 is generally required for Active Directory.
+**Fix applied:** DNS configuration was changed. Do not claim that disabling IPv6 is generally required for Active Directory.
 
 **Lesson learned:** Successful DNS queries directed to a particular server do not prove the system's default resolver configuration is correct.
 
@@ -76,26 +74,8 @@ Get-ADDomainController -Filter * |
 | Default-resolver LDAP SRV lookup after DNS change | Passed |
 | Domain join via GUI | Completed; DC02 restarted |
 | DC02 `DomainRole` | `3` — domain member server |
-| AD DC enumeration | DC01 only; DC02 promotion pending |
+| AD DC enumeration | DC01 only at this preparation stage |
 
-## Next milestone: IAM-004 — DC02 Promotion
+## Related implementation
 
-- Install or confirm AD DS role and management tools on DC02.
-- Promote as an additional **writable** domain controller in the **existing** `corp.barry-tech.com` domain.
-- Enable DNS Server and Global Catalog; configure a secure DSRM password.
-- Verify DC01/DC02 discovery, directory replication, DNS registration, and SYSVOL/NETLOGON.
-- Record actual output and troubleshooting in `IAM-004-DC02-Promotion.md`.
-
-## Barry-Tech Academy production notes
-
-- **Captured:** DC02 preparation, DNS discovery/troubleshooting, GUI domain join.
-- **Recording boundary:** Stop before DC02 promotion.
-- **Voiceover later:** Explain why internal DNS is required, what the domain join does, and how it differs from DC promotion.
-- **Before publishing:** Remove passwords, secrets, domain administrator credentials, sensitive identifiers, and any other nonpublic information from footage and documentation.
-
-## Evidence to complete later
-
-- [ ] Actual DC02 static IP and DNS client configuration
-- [ ] Exact DNS/IPv6 configuration change that resolved the incident
-- [ ] OBS recording filename(s)
-- [ ] Sanitized screenshot or output showing successful domain membership
+DC02 was subsequently promoted and validated in [IAM-004](IAM-004-DC02-Promotion.md).

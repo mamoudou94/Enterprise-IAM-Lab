@@ -20,7 +20,7 @@ In this lab, we configured **UTIL01** as a dedicated management server, delegate
 | **Role-Based Access Control (RBAC)** | Used security groups to assign permissions based on administrative responsibilities. |
 | **Least Privilege** | Allowed HR password resets without granting Domain Admin privileges. |
 | **Delegated Administration** | Delegated password-reset permissions to `GG-Helpdesk-Password-Reset` on the HR OU. |
-| **Privileged Account Separation** | Separated the standard account `mamoudou.barry` from the administrative account `adm.mamoudou.barry`. |
+| **Privileged Account Separation** | Separated the standard account `mamoudou.barry` from the administrative account `adm.tier1`. |
 | **Centralized Access Management** | Used Group Policy to manage sign-in permissions on UTIL01. |
 | **Access Validation** | Tested both authorized and unauthorized operations to verify access restrictions. |
 
@@ -28,7 +28,7 @@ In this lab, we configured **UTIL01** as a dedicated management server, delegate
 
 After completing this implementation:
 
-- `adm.mamoudou.barry` can sign in to UTIL01 and perform authorized administrative tasks.
+- `adm.tier1` can sign in to UTIL01 and perform authorized administrative tasks.
 - The administrator can reset passwords for employees in the HR OU.
 - Password-reset attempts against Finance users are denied.
 - The standard account `mamoudou.barry` cannot sign in to UTIL01.
@@ -72,7 +72,7 @@ This lab implemented two independent authorization controls:
   GPO grants UTIL01                                      Delegation grants HR OU
   sign-in access                                         password-reset access
         |                                                             |
-        +------------------ adm.mamoudou.barry ------------------------+
+        +------------------ adm.tier1 ------------------------+
                                       |
                           UTIL01 (Proxmox member server)
                           ADUC + Active Directory tools
@@ -89,12 +89,12 @@ This lab implemented two independent authorization controls:
 | DC01 / DC02 | Existing domain controllers; run AD DS, DNS, and domain Group Policy. |
 | UTIL01 | Domain-joined Windows Server member server on Proxmox, used for helpdesk administration. **Not** a domain controller. |
 | `mamoudou.barry` | Everyday IT employee account; should not have management-server access. |
-| `adm.mamoudou.barry` | Dedicated helpdesk admin account; use for this exercise. |
-| `adm.Alpha.Barry` | Higher-trust/Tier 0 identity; do not use on UTIL01. |
+| `adm.tier1` | Dedicated helpdesk admin account; use for this exercise. |
+| `adm.tier0` | Higher-trust/Tier 0 identity; do not use on UTIL01. |
 | `GG-Helpdesk-Password-Reset` | Grants the *specific AD action* on the HR OU after delegation. |
 | `GG-UTIL01-RDP-Users` | Identifies who may sign in to UTIL01 under the GPO. In this lab it is also used for console access. |
 
-**Prerequisites:** DC01/DC02 healthy; departmental OUs created; a normal HR test account and Finance test account exist; `adm.mamoudou.barry` exists; an authorized domain/GPO admin account is available for initial setup.
+**Prerequisites:** DC01/DC02 healthy; departmental OUs created; a normal HR test account and Finance test account exist; `adm.tier1` exists; an authorized domain/GPO admin account is available for initial setup.
 
 ## 2. Step 1 — Delegate HR password reset (on DC01 or DC02)
 
@@ -102,7 +102,7 @@ This lab implemented two independent authorization controls:
 
 1. Open **Active Directory Users and Computers** (`dsa.msc`).
 2. Locate `BarryTech > Security Groups > Administrative > GG-Helpdesk-Password-Reset` (create a **Global / Security** group if missing).
-3. On **Members**, add **`adm.mamoudou.barry`**.
+3. On **Members**, add **`adm.tier1`**.
 4. Navigate to `BarryTech > Employees > HR`.
 5. Right-click **HR > Delegate Control > Next**.
 6. Add **`GG-Helpdesk-Password-Reset`**.
@@ -117,7 +117,7 @@ Get-ADGroupMember 'GG-Helpdesk-Password-Reset' |
   Select-Object Name, SamAccountName
 ```
 
-**Observed in this lab:** The output listed `adm.mamoudou.barry` as a member. Group membership alone is not proof of delegation; the tests in Step 6 provide that evidence.
+**Observed in this lab:** The output listed `adm.tier1` as a member. Group membership alone is not proof of delegation; the tests in Step 6 provide that evidence.
 
 ## 3. Step 2 — Join UTIL01 to the domain and install ADUC (on UTIL01)
 
@@ -156,7 +156,7 @@ nltest /dsgetdc:corp.barry-tech.com
 
 1. In ADUC, navigate to `BarryTech > Security Groups > Administrative`.
 2. Create **`GG-UTIL01-RDP-Users`** with **Global** scope and **Security** type.
-3. Add **`adm.mamoudou.barry`** to its **Members** tab.
+3. Add **`adm.tier1`** to its **Members** tab.
 
 At this point the group **identifies approved users**, but UTIL01 has not yet been configured to honor it. That's what the GPO does next.
 
@@ -225,7 +225,7 @@ Check for `CORP\GG-UTIL01-RDP-Users` and `GPO-UTIL01-RDP-Access`. Reopen `secpol
 
 ## 6. Step 5 — Test both security boundaries
 
-Use **`CORP\adm.mamoudou.barry`** for helpdesk actions—not `CORP\Administrator`—otherwise the test is invalid.
+Use **`CORP\adm.tier1`** for helpdesk actions—not `CORP\Administrator`—otherwise the test is invalid.
 
 | Test | Expected | Evidence from this lab |
 |---|---|---|
@@ -241,7 +241,7 @@ Use **`CORP\adm.mamoudou.barry`** for helpdesk actions—not `CORP\Administrator
 ### What the tests prove
 
 - **Server access:** The UTIL01 access GPO decides which identities can sign in to the administration server.
-- **AD access:** The HR OU delegation decides what `adm.mamoudou.barry` can change once signed in.
+- **AD access:** The HR OU delegation decides what `adm.tier1` can change once signed in.
 - **Least privilege:** A successful HR reset plus a denied Finance reset demonstrates the intended *scoped* permission under the tested conditions. It does not prove the account has no other effective privileges.
 
 ## 7. Troubleshooting and safe rollback
@@ -257,15 +257,13 @@ Use **`CORP\adm.mamoudou.barry`** for helpdesk actions—not `CORP\Administrator
 
 **If you lock out authorized administrators:** From DC01 using an approved GPO administrator, open `gpmc.msc`, correct the UTIL01-targeted logon-right policy or temporarily disable that GPO link after assessing its other settings. Refresh policy via an authorized recovery session and retest. Keep local recovery credentials secured. Avoid changing domain-wide logon rights to fix one member server.
 
-## 8. Final review and next improvements
+## 8. Final result
 
 **Implemented/reported working:** Domain-joined UTIL01; GUI-installed RSAT/ADUC; HR-specific delegated password resets; centrally managed RDP-group membership and console sign-in restriction; negative Finance reset test.
 
-**Evidence worth exporting:** GPO Scope/Settings screenshots, `gpresult /h`, UTIL01 local RDP-group membership, the final effective console logon rights, and sanitized sign-in/audit results. These weren't all provided during the session, so this guide doesn't claim they were independently verified.
+**Evidence boundary:** Effective GPO and audit evidence were not all captured independently.
 
-**Operational boundaries:** Don't use Tier 0 `adm.Alpha.Barry` on UTIL01. In production, use approved identity verification and a helpdesk ticket before resetting passwords; protect initial passwords and audit changes. Keep UTIL01 patched and restrict RDP network exposure.
-
-**Next IAM stages (not performed here):** Additional departmental delegation, Tier 0 protected administration, identity synchronization using SYNC01, and Microsoft Entra self-service password reset with writeback.
+**Operational boundaries:** Don't use Tier 0 `adm.tier0` on UTIL01. In production, use approved identity verification and a helpdesk ticket before resetting passwords; protect initial passwords and audit changes. Keep UTIL01 patched and restrict RDP network exposure.
 
 ---
 

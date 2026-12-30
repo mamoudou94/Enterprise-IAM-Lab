@@ -23,7 +23,7 @@ flowchart LR
 | Component | Configuration |
 |---|---|
 | Identity provider (IdP) | Microsoft Entra ID — barry-tech.com |
-| Service provider (SP) | Grafana Cloud stack: https://dashingdune570.grafana.net |
+| Service provider (SP) | Grafana Cloud stack: https://your-stack.grafana.net |
 | Enterprise application | Grafana-SAML |
 | Authentication method | SP-initiated SAML 2.0 |
 | Authorization | Entra app roles and Grafana SAML role mapping |
@@ -70,7 +70,7 @@ Open **Administration → Authentication → SAML**.
 | Setting | Value |
 |---|---|
 | Display name | Microsoft Entra ID |
-| Entity ID | https://dashingdune570.grafana.net/saml/metadata |
+| Entity ID | https://your-stack.grafana.net/saml/metadata |
 | Allow signup | On (JIT during initial SAML testing) |
 | Auto login | Off |
 | Single logout | Off |
@@ -98,9 +98,9 @@ Select **Single sign-on → SAML**.
 
 | Setting | Value |
 |---|---|
-| Identifier (Entity ID) | https://dashingdune570.grafana.net/saml/metadata |
-| Reply URL (ACS URL) | https://dashingdune570.grafana.net/saml/acs |
-| Sign on URL | https://dashingdune570.grafana.net |
+| Identifier (Entity ID) | https://your-stack.grafana.net/saml/metadata |
+| Reply URL (ACS URL) | https://your-stack.grafana.net/saml/acs |
+| Sign on URL | https://your-stack.grafana.net |
 
 Copy the **App Federation Metadata URL** from Entra's SAML Certificates section. In Grafana's **Connect Grafana with Identity Provider** step, use it as the IdP metadata URL. This establishes trust in Entra's identity provider metadata and signing keys.
 
@@ -204,14 +204,14 @@ Unlike the native Entra OIDC connector in IAM-016, this SAML integration allows 
 
 ## 8. Validation
 
-Keep the original Cloud Portal administrator session open. In an incognito window, navigate to the stack's login page (https://dashingdune570.grafana.net/login) and select the SAML provider. Use a designated Entra user, not the Grafana Cloud Portal login.
+Keep the original Cloud Portal administrator session open. In an incognito window, navigate to the stack's login page (https://your-stack.grafana.net/login) and select the SAML provider. Use a designated Entra user, not the Grafana Cloud Portal login.
 
 Observed results under **Administration → Users and access → Users**:
 
 | Test identity | Origin | Role | Result |
 |---|---|---|---|
-| adm.alpha.barry | SAML | Viewer | Passed |
-| adm.mamoudou.barry | SAML | Admin | Passed |
+| adm.tier0 | SAML | Viewer | Passed |
+| adm.tier1 | SAML | Admin | Passed |
 | Original Cloud Portal account | grafana.com | Admin | Preserved |
 
 The initial apparent Admin result was actually the Cloud Portal account, identifiable by the `grafana.com` origin. The final screenshot confirmed two SAML users with different roles. Exact final claim configuration was not separately captured after troubleshooting.
