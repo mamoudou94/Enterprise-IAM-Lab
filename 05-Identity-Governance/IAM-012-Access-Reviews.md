@@ -31,7 +31,7 @@ flowchart LR
 | Resource | SG-DEPT-Finance |
 | Scope | All users |
 | Reviewers | Selected users |
-| Designated reviewer | adm.mamoudou.barry |
+| Designated reviewer | adm.tier1 |
 | Start date | December 18, 2026 |
 | Duration | 1 day |
 | Recurrence | Weekly |

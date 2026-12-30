@@ -4,7 +4,7 @@
 **Category:** Application integration, federation and single sign-on  
 **Prerequisite:** IAM-015A — Keycloak Infrastructure Deployment  
 **Lab date:** December 24–25, 2026  
-**Status:** SP-initiated sign-in and account mapping demonstrated; additional security validation and clean rebuild pending.
+**Status:** SP-initiated sign-in and account mapping demonstrated.
 
 ## 1. Purpose and learning objectives
 
@@ -430,22 +430,9 @@ In the barrytech realm, open **Users**, select the test user, and inspect:
 
 Sign in again using the same Entra account. Verify that the existing Keycloak user is reused rather than creating a duplicate.
 
-### 10.4 Negative access and lifecycle tests
+### 10.4 Validation boundary
 
-Use a separate disposable test employee or remove only the intended test assignment temporarily. Do not experiment on emergency administration accounts.
-
-| Test | Expected result | Status |
-|---|---|---|
-| Assigned employee signs in and sees correct profile | Successful account access | Observed |
-| Entra logs show interactive Keycloak events | Corresponding events available | Observed |
-| Same employee signs in repeatedly | Existing identity link reused | Pending verification |
-| Unassigned employee signs in with assignment required | Entra denies access; commonly AADSTS50105 | Pending |
-| Remove test assignment and start a fresh login | New Entra-mediated login denied | Pending |
-| Revoke existing Keycloak user sessions | Existing Keycloak sessions invalidated according to application behavior | Pending |
-| Verify issuer, audience and signature in actual response | All expected values and signature checks confirmed | Pending |
-| Validate exact MFA/Conditional Access behavior | Entra authentication detail matches policy | Pending |
-
-A fresh sign-in test is important because a user may still have an existing Keycloak or application session. Entra and Keycloak maintain independent sessions. A SAML assertion is not the same as the session cookie that keeps the user signed in. For offboarding, combine upstream access removal with required local account/session changes.
+The successful sign-in and account mapping were observed. Negative-access, session revocation, and assertion-signature validation were not independently established.
 
 ## 11. Inspect the SAML protocol in browser developer tools
 
@@ -522,67 +509,7 @@ Expected root element: AuthnRequest for the request, Response for the reply. The
 
 Do not paste a complete HTML sign-in page or the output of the developer tools Response tab as PowerShell code. It is not the SAML field and can produce parser errors. The script only decodes; it does not validate a cryptographic signature.
 
-### 11.3 Capture the response (repeat during the rebuild)
-
-Keep the Network recording active through completed authentication. Look for a POST to:
-
-```text
-https://keycloak.corp.barry-tech.com/realms/barrytech/broker/entra-id/endpoint
-```
-
-If a text filter misses the event, clear filters, use All, and inspect requests using the Keycloak domain and method. Chrome filter syntax such as method:POST and domain:keycloak.corp.barry-tech.com may help. Inspect **Payload → Form Data → SAMLResponse**. Decode it locally using the previous commands.
-
-Check issuer, destination, audience, subject, claims, timestamps, signature presence, and InResponseTo where applicable. Compare the latter against the request ID. Presence of a signature is not proof of successful cryptographic verification; confirm Keycloak is configured to validate it.
-
-**Actual outcome:** The provided AuthnRequest was decoded successfully. Attempts to capture/decode the SAMLResponse did not produce usable XML, and this portion was deliberately deferred. No actual response contents or cryptographic validation results are claimed here.
-
-## 12. Safe reset procedure: Remove only SAML federation
-
-**Do not delete the realm, PostgreSQL database, Docker volumes, Nginx, DNS records, root CA, Ubuntu VM, or Entra/AD employee account.** The goal is to repeat IAM-015B, not rebuild IAM-015A.
-
-This procedure has not yet been executed.
-
-### 12.1 Prepare
-
-- Verify independent access to the Keycloak master administration console using the permanent local admin in a separate browser session.
-- Record the current IdP alias, settings, mapper configuration, enterprise application identity, assignments and certificate details in a secure location.
-- Ensure an appropriate secured backup of Keycloak configuration/database exists. Do not push backups to GitHub.
-- Identify the specific disposable JIT-created test Keycloak user, and determine whether it has any other linked IdPs, clients, roles or local credentials.
-- Confirm no other users or applications depend on the test federation.
-
-### 12.2 Disable the integration before deleting
-
-1. In Entra's Keycloak enterprise application, disable user sign-in or remove the dedicated test assignment.
-2. In Keycloak's barrytech realm, disable the entra-id identity provider.
-3. Revoke sessions for the intended test user; inspect any downstream application sessions if relevant.
-4. Verify the master administrator still has access.
-
-### 12.3 Remove Keycloak federation configuration
-
-1. If preserving a pre-existing Keycloak user, remove only the entra-id identity link after verifying the user has a valid alternative authentication method. Do not unlink accounts blindly.
-2. If the user was created solely for this disposable experiment and has no dependent usage, delete that local test user for a clean first-broker-login exercise. This deletes only the Keycloak user, not the Entra or AD account.
-3. Open **barrytech → Identity providers → entra-id** and delete that provider.
-4. Confirm the provider and its mappers are gone. Check whether any local users or links remain rather than assuming deletion deprovisions all accounts.
-5. Verify the local admin and realm remain accessible.
-
-### 12.4 Remove the Entra enterprise application
-
-1. In Entra → Enterprise applications, open the dedicated **Keycloak** test app.
-2. Verify its object ID matches the application used in this lab; do not delete a similarly named production app.
-3. Delete the dedicated enterprise application/service principal through its properties if a full re-creation is desired.
-4. Check for a corresponding app registration left behind and remove it only if you independently establish it belongs exclusively to this retired test integration and is not in use. Deleting a service principal and deleting an application registration are different operations.
-5. Retain the dedicated security group and test directory user for reuse.
-
-An alternative is to retain the enterprise application and remove/reconfigure only its SAML configuration, but full re-creation provides practice establishing trust from scratch.
-
-### 12.5 Rebuild
-
-- Use Sections 7–9 to recreate the enterprise application and provider.
-- Obtain fresh metadata and validate the new signing certificate and configuration.
-- Reassign the test group/user; enable sign-in and the Keycloak IdP.
-- Verify the exact entity ID, ACS, issuer and endpoints match.
-- Perform fresh JIT sign-in, claim mapping, repeat sign-in, negative assignment test and protocol inspection.
-- If a fresh federation relationship produces a different external subject, handle the identity through a controlled linking process. Do not automatically merge identities solely because UPN/email matches.
+The AuthnRequest was decoded successfully; the SAMLResponse was not captured in usable form.
 
 ## 13. Key takeaways for an IAM engineer
 
@@ -598,15 +525,6 @@ An alternative is to retain the enterprise application and remove/reconfigure on
 | Is TLS sufficient to establish SAML trust? | No. TLS protects transport; SAML signature and assertion validation establish message-level trust. |
 | What does SAML RelayState do? | It carries transaction/navigation state associated with the SAML exchange. |
 | Can Keycloak be both an IdP and an SP? | Yes, in different relationships. It is the SP toward Entra here and can act as IdP toward a downstream application. |
-
-## 14. Next lessons
-
-1. Rebuild the SAML integration independently using this runbook.
-2. Complete the pending protocol inspection and negative-access tests.
-3. Deploy Grafana and integrate it with Keycloak using OpenID Connect.
-4. Study OAuth 2.0 authorization, OIDC ID/access/refresh tokens, claims, scopes and role mapping.
-5. Compare direct Grafana-to-Entra integration with brokered authentication.
-6. Extend the lab into provisioning (SCIM), lifecycle management, Conditional Access and application role governance.
 
 ## References
 

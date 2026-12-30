@@ -3,7 +3,7 @@
 **BarryTech Enterprise IAM Lab**  
 **Date:** December 26, 2026  
 **Prerequisite:** IAM-015A (Keycloak Infrastructure), IAM-015B (SAML Federation)  
-**Status:** Grafana HTTPS, direct Entra SSO, Admin and Viewer tests passed. Additional negative/Editor tests remain to be verified.
+**Status:** Grafana HTTPS, direct Entra SSO, Admin and Viewer tests passed.
 
 ## 1. Objective
 
@@ -337,12 +337,8 @@ During the first attempt, Entra displayed an admin-consent request page. After a
 | Entra OIDC sign-in following consent workflow | PASS |
 | Admin app-role test | PASS (user confirmed) |
 | Viewer app-role test | PASS (user confirmed) |
-| Editor app-role test | Pending confirmation |
-| Unassigned user / unknown role / multiple roles | Pending confirmation |
-| Logout and role revocation behavior | Not tested |
-| Independent rebuild | Pending |
 
-During the rebuild, open Administration → Users and access → Users (and user's organization membership) to verify actual roles. Test Admin, Editor, Viewer, a user without assignment, and optionally multiple roles. Use separate disposable accounts for direct and brokered routes; Grafana does not safely assume two identities from different providers are the same just because emails match.
+**Validation boundary:** Editor, negative-access and session-revocation outcomes were not established. Use separate test identities for direct and brokered sign-ins; shared email addresses alone are not proof of identity equivalence.
 
 | Symptom | Check |
 |---|---|
@@ -362,9 +358,20 @@ sudo docker compose logs --tail=100 grafana
 
 Avoid sharing raw tokens, authorization codes, secrets, cookies or personally identifying log fields.
 
-## 10. Reset and independently rebuild
+## 10. Comparison with SAML
 
-The shared reset procedure is in IAM-017, section 10. Follow it before attempting a clean rebuild. It preserves Grafana infrastructure and the Entra–Keycloak SAML integration. A new app registration generates a new client ID and secret; old application role assignments and consent must be rebuilt as required.
+| Concept | SAML federation | OIDC |
+|---|---|---|
+| Identity provider | SAML IdP | OpenID Provider |
+| Application | Service provider (SP) | Relying party / OAuth client |
+| Identity evidence | Signed XML assertion | ID token (JWT) |
+| Identity identifier | NameID | sub (subject), scoped to the issuer |
+| Identity details | Assertion attributes | Claims in tokens or UserInfo |
+| Application receiving endpoint | ACS URL | Redirect URI |
+| Trust configuration | Entity IDs, metadata, signing certificates | Client registration, issuer, discovery, JWKS |
+| Authorization | Attributes/roles interpreted by application | Claims/roles interpreted by application |
+
+An assertion is the SAML structure that contains statements about a user; claims are the individual pieces of information. An OIDC token likewise carries claims. OAuth access tokens serve a different purpose from SAML authentication assertions and OIDC ID tokens.
 
 ## 11. References
 

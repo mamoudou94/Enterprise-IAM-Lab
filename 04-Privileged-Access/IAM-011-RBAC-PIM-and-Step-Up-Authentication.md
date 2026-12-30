@@ -1,4 +1,4 @@
-# IAM-011 — RBAC, Privileged Identity Management and Step-Up Authentication
+# IAM-011 — RBAC and Privileged Identity Management
 
 **BarryTech Enterprise IAM Lab**  
 **Date:** December 16, 2026  
@@ -27,7 +27,7 @@ flowchart LR
 | SG-RBAC-Helpdesk-Admins | Helpdesk Administrator | Directory | Permanent eligible |
 | SG-RBAC-User-Admins | User Administrator | Directory | Permanent eligible |
 
-My account allocation design uses adm.djogo.barry for Helpdesk Administrator and adm.Alpha.Barry for User Administrator. Routine privileged accounts are targeted separately through SG-IAM-Privileged-Accounts.
+My account allocation design uses adm.helpdesk for Helpdesk Administrator and adm.tier0 for User Administrator. Routine privileged accounts are targeted separately through SG-IAM-Privileged-Accounts.
 
 ## 4. PIM role settings
 

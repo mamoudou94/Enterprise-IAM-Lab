@@ -3,7 +3,7 @@
 **BarryTech Enterprise IAM Lab**  
 **Date:** December 24, 2026  
 **Prerequisites:** IAM-014 — Lifecycle Workflows; an existing Ubuntu Server with sudo and console access. AD domain join is not required.  
-**Status:** Keycloak infrastructure deployed and HTTPS administration validated; SAML federation and Grafana deployment are next.
+**Status:** Keycloak infrastructure deployed and HTTPS administration validated.
 
 ## 1. Objective
 
@@ -430,7 +430,6 @@ Open **https://keycloak.corp.barry-tech.com** on the same Windows user profile t
 | Local HTTPS including TLS name validation | curl -I --cacert ~/iam-lab/pki/barrytech-root-ca.crt https://keycloak.corp.barry-tech.com | PASS: HTTP 302 to HTTPS /admin/ |
 | Personal Windows split DNS and browser | Keycloak admin console loaded using FQDN | PASS |
 | BarryTech realm | Created, visible as barrytech-realm in master clients | PASS |
-| SAML/OIDC and Grafana | Not yet implemented | Pending |
 
 Fresh-build acceptance tests:
 
@@ -483,14 +482,14 @@ sudo docker compose exec -T postgres pg_dump -U keycloak -d keycloak -Fc \
 
 Verify backups, keep offline/encrypted copies and test restoring to an isolated instance before relying on them. Do not store database dumps, passwords, private keys or live federation tokens in GitHub. The Compose PostgreSQL bootstrap user has broad privileges within its instance; production should separate ownership and service privileges. Before wider deployment, review restricted proxy trust addresses, reverse proxy exposure, firewall rules, SSH key authentication and MFA, secrets management, certificate renewal, log retention, backup testing and supported patch cadence. Using Keycloak's production start command alone does not make this design production-ready.
 
-## 12. Key outcomes and next phase
+## 12. Key outcomes
 
 - Deployed a reusable container-backed identity platform and persisted identity configuration in PostgreSQL.
 - Configured private PKI, certificate issuance, trusted HTTPS and TLS termination.
 - Implemented internal DNS and client split DNS without modifying the personal desktop's default resolver.
 - Prepared the BarryTech realm for SAML and OIDC identity brokering.
 
-Next: create a non-gallery Entra enterprise application, configure the Keycloak SAML broker/SP, exchange metadata and signing certificates, assign test identities and validate claims. Grafana integration, SCIM provisioning and LDAP federation are separate future exercises.
+Continue to [IAM-015B](IAM-015B-SAML-Federation-Entra-ID-Keycloak.md) for the implemented SAML integration.
 
 ## 13. Official references
 

@@ -129,31 +129,18 @@ I completed the initial entitlement management test. The package overview confir
 | Package tested | Confirmed by lab owner |
 | Package assignment recorded | Verified — one assignment |
 | Request/approval history and exact assigned user | Not captured in the supplied overview |
-| Automatic expiration and resource removal | Not independently verified |
-| Rejected request and separation-of-duties test | Not independently verified |
 
 **Evidence:** Microsoft Entra access package Overview, provided December 19, 2026. Tenant-specific object IDs and account identifiers are intentionally omitted from this portfolio document.
 
-## 6. Expiration and remediation
+## 6. Scope of validation
 
-A temporary access package should have an appropriate expiration policy, and the administrator should validate the removal of the assignment and package-managed resource access when that period ends.
-
-For an expiration/removal test:
-
-1. Check the assignment's expiration in **Assignments**.
-2. Allow the test assignment to expire or remove the assignment as an authorized administrator.
-3. Verify assignment status and confirm the expected Finance group membership is removed.
-4. Check whether independent direct membership or another access package provides the same access.
-
-An access review can complement expiration by periodically validating continued business need. As established in IAM-012, review decisions and their enforcement must be distinguished.
+The recorded assignment demonstrates entitlement provisioning; expiration and rejected-request scenarios were not verified.
 
 ## 7. Final result
 
 I implemented and tested a Finance entitlement management package in Microsoft Entra ID Governance. The package contains one group resource role, one enabled policy and one recorded assignment. This demonstrates a centralized entitlement model for managing departmental access.
 
 The exact policy settings and granular positive/negative test outcomes should be recorded from the Policies, Resource roles, Requests and Assignments views before claiming specific approval, expiry or separation-of-duties scenarios as verified.
-
-**Next:** IAM-014 — Lifecycle Workflows (Joiner, Mover, Leaver).
 
 ## References
 

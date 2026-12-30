@@ -111,7 +111,7 @@ Intune enrollment establishes device management, not device identity. After hybr
 | MDM user scope | All |
 | MDM discovery URL | Default Microsoft Intune URL |
 | WIP user scope | None |
-| Enrollment user | mamoudou.barry@barry-tech.com |
+| Enrollment user | employee@example.com |
 | License | Microsoft 365 E5 (no Teams) |
 
 I used the following Group Policy to automate MDM enrollment on domain-joined workstations.
@@ -151,7 +151,7 @@ I verified PC-01 in **Entra ID > Devices > All devices** and **Intune > Devices 
 | Join type | Microsoft Entra hybrid joined |
 | Ownership | Corporate |
 | MDM | Microsoft Intune |
-| Primary user | mamoudou.barry@barry-tech.com |
+| Primary user | employee@example.com |
 | Intune compliance | Compliant |
 
 ## 6. Troubleshooting
