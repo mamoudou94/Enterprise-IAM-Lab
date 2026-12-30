@@ -18,7 +18,7 @@ Deploy Windows Server 2022 as a Proxmox virtual machine and join it to the exist
 | AD domain | `corp.barry-tech.com` |
 | Lab network | `192.168.1.0/24` |
 | Gateway | `192.168.1.254` |
-| DC02 DNS | Internal AD DNS at DC01 (`192.168.1.110`); review any IPv6 DNS configuration |
+| DC02 DNS | Internal AD DNS at DC01 (`192.168.1.110`) |
 
 ## Completed implementation
 
@@ -27,22 +27,20 @@ Deploy Windows Server 2022 as a Proxmox virtual machine and join it to the exist
 3. Verified an explicit DNS lookup of `dc01.corp.barry-tech.com` using DC01 as the resolver.
 4. Verified domain controller discovery using `nltest /dsgetdc:corp.barry-tech.com`.
 5. Encountered DNS-related failures when attempting to join the existing domain using the GUI.
-6. Adjusted DNS configuration; after this change, a default-resolver lookup for the AD LDAP SRV record succeeded.
+6. Disabled IPv6 temporarily on DC02 and verified that DNS resolution succeeded.
 7. Joined `corp.barry-tech.com` using the Windows Server GUI and restarted DC02.
 8. Verified `DomainRole = 3`, indicating DC02 remains a domain member server (not yet a DC).
 9. Confirmed `Get-ADDomainController -Filter *` returned DC01 only, consistent with DC02 not yet being promoted.
 
-## DNS/domain-join troubleshooting
+## DNS and domain-join troubleshooting
 
-**Symptoms:** DC02's explicit DNS queries to DC01 worked, but DNS resolution via the default resolver failed during the initial domain-join attempt.
+**Issue:** DC02 initially failed to join the Active Directory domain due to DNS resolution issues.
 
-**Evidence:** Explicit internal DNS lookup and `nltest` succeeded; a subsequent default DNS SRV lookup failed; after a DNS configuration change, the default SRV lookup succeeded and domain join completed.
+**Resolution:** I disabled IPv6 temporarily on DC02 while troubleshooting and used DC01 as the internal IPv4 DNS server. I verified DNS resolution and domain controller discovery using `Resolve-DnsName` and `nltest`.
 
-**Suspected cause:** Incorrect default resolver configuration, potentially external IPv6 DNS servers. Prior lab experience involved IPv6 resolver interference, but this incident's *exact root cause has not been confirmed*.
+**Result:** DC02 successfully joined the domain.
 
-**Fix applied:** DNS configuration was changed. Do not claim that disabling IPv6 is generally required for Active Directory.
-
-**Lesson learned:** Successful DNS queries directed to a particular server do not prove the system's default resolver configuration is correct.
+**Lesson learned:** Active Directory relies on internal DNS to locate domain controllers. Disabling IPv6 resolved this issue in my lab, but it is not a general requirement for Active Directory.
 
 ## Commands used and useful evidence
 
