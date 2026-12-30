@@ -1,10 +1,5 @@
 # IAM-013 — Entitlement Management
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 19, 2026  
-**Prerequisite:** IAM-012 — Access Reviews  
-**Status:** Implemented and tested; one package assignment visible in Entra
-
 ## 1. Objective
 
 I implemented Microsoft Entra Entitlement Management to govern temporary Finance access through a reusable access package. The objective is to centralize access requests, approval requirements, resource assignment and lifecycle management instead of relying on individual manual group additions.

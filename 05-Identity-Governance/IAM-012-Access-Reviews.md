@@ -1,9 +1,5 @@
 # IAM-012 — Access Reviews
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 18, 2026  
-**Prerequisite:** IAM-010 — Authentication Methods and Conditional Access
-
 ## 1. Objective
 
 I implemented recurring access reviews in Microsoft Entra ID Governance to periodically validate departmental and privileged access and remove access that employees no longer require.

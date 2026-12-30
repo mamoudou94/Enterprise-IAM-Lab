@@ -1,10 +1,5 @@
 # IAM-017 — Grafana Integration with Keycloak (Brokered OIDC Federation)
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 26, 2026  
-**Prerequisite:** IAM-015A (Keycloak infrastructure), IAM-015B (Entra–Keycloak SAML), IAM-016 (Grafana–Entra OIDC)  
-**Status:** End-to-end brokered authentication passed.
-
 ## 1. Objective
 
 I integrated Grafana with Keycloak using Generic OAuth and OpenID Connect while retaining Keycloak's existing SAML federation with Microsoft Entra ID. This demonstrates identity brokering across two protocols, TLS trust across containers, application-specific role definitions and configurable authorization mapping.

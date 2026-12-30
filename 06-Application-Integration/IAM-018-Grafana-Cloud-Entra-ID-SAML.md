@@ -1,10 +1,5 @@
 # IAM-018 — Grafana Cloud Integration with Microsoft Entra ID (SAML 2.0)
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 27, 2026  
-**Outcome:** SAML SSO and Admin/Viewer role mapping successfully tested.  
-**Next lesson:** SCIM provisioning with the same enterprise application.
-
 ## 1. Objective
 
 Integrate a SaaS application with Microsoft Entra ID using SAML 2.0, configure application roles, and prepare a stable identity identifier for SCIM provisioning.

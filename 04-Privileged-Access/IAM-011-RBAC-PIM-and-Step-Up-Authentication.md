@@ -1,9 +1,5 @@
 # IAM-011 — RBAC and Privileged Identity Management
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 16, 2026  
-**Prerequisite:** IAM-010 — Authentication Methods and Conditional Access
-
 ## 1. Objective
 
 I implemented least-privilege administration with role-based access control (RBAC) and Privileged Identity Management (PIM). I used eligible role assignments to grant temporary administrative access instead of permanent active privileges.

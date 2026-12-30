@@ -1,9 +1,5 @@
 # IAM-020 — Workload Identities: Azure Automation Managed Identity
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 29–30, 2026  
-**Outcome:** Validated secretless Microsoft Graph access using an Azure Automation system-assigned managed identity.
-
 ## 1. Objective
 
 Secure an Azure-hosted workload using a system-assigned managed identity and Microsoft Graph application permissions, without a manually managed secret or certificate.

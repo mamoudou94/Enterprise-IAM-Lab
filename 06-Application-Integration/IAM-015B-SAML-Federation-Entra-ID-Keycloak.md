@@ -1,11 +1,5 @@
 # IAM-015B — SAML 2.0 Federation: Microsoft Entra ID and Keycloak
 
-**Project:** BarryTech Enterprise IAM Engineering Lab  
-**Category:** Application integration, federation and single sign-on  
-**Prerequisite:** IAM-015A — Keycloak Infrastructure Deployment  
-**Lab date:** December 24–25, 2026  
-**Status:** SP-initiated sign-in and account mapping demonstrated.
-
 ## 1. Purpose and learning objectives
 
 This lab establishes trust between Microsoft Entra ID and self-hosted Keycloak using SAML 2.0. An employee can authenticate using their corporate Entra identity rather than maintaining another password in Keycloak.

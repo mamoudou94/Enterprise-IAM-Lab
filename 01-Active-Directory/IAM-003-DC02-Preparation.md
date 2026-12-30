@@ -1,9 +1,5 @@
 # IAM-003 — DC02 Preparation and Domain Join
 
-**Project:** Enterprise Hybrid Identity & Access Management Lab  
-**Track:** Phase 1 — Active Directory Infrastructure  
-**Status:** Domain join completed; subsequent promotion documented in IAM-004  
-
 ## Objective
 
 Deploy Windows Server 2022 as a Proxmox virtual machine and join it to the existing `corp.barry-tech.com` Active Directory domain. This is preparation for promoting DC02 as a second writable domain controller, improving AD DS and DNS availability.

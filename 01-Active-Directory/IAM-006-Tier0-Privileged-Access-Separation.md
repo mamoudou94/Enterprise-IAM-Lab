@@ -1,9 +1,5 @@
 # IAM-006 — Tier 0 Privileged Access Separation
 
-**BarryTech Enterprise IAM Lab**  
-**Domain:** `corp.barry-tech.com` | **Status:** Implemented on lower-tier member servers and SYNC01  
-**Predecessor:** IAM-005 — Delegated Helpdesk Administration
-
 ## 1. What are we building?
 
 **Business requirement:** Domain administrators must not expose their privileged credentials by signing in to lower-trust management servers. Helpdesk administrators must retain their approved access.

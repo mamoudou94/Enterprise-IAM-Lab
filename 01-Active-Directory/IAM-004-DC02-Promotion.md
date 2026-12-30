@@ -1,11 +1,5 @@
 # IAM-004 — DC02 Promotion and Post-Promotion Verification
 
-**Project:** Enterprise Hybrid Identity & Access Management Lab  
-**Date verified:** 2026-12-02  
-**Status:** **Complete — core post-promotion checks passed**  
-**AD domain:** `corp.barry-tech.com`  
-**Recording:** DC02 AD DS installation, promotion, and selected verification footage (local OBS files; exact filenames not recorded)
-
 ## 1. Objective
 
 Add a **second writable domain controller** for `corp.barry-tech.com` on Proxmox, with DNS and Global Catalog capabilities. Validate directory replication and Active Directory DNS service discovery. This improves availability but **does not replace system-state backup or tested disaster recovery**.

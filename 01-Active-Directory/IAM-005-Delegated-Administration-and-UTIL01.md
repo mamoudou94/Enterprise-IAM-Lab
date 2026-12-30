@@ -1,6 +1,5 @@
 # IAM-005 — Build a Delegated Helpdesk Administration Server
 
-
 ## 1. Project Goal and IAM Concepts
 
 ### Main Goal

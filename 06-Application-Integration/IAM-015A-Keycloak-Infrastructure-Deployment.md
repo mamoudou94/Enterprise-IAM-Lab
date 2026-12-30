@@ -1,13 +1,10 @@
 # IAM-015A — Keycloak Infrastructure Deployment
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 24, 2026  
-**Prerequisites:** IAM-014 — Lifecycle Workflows; an existing Ubuntu Server with sudo and console access. AD domain join is not required.  
-**Status:** Keycloak infrastructure deployed and HTTPS administration validated.
-
 ## 1. Objective
 
 I installed Docker Engine and Compose on an existing standalone Ubuntu application server and deployed Keycloak backed by PostgreSQL. I integrated internal AD DNS, issued a TLS certificate from a private lab CA, and configured Nginx for trusted HTTPS. The environment provides a reusable foundation for enterprise identity federation with Microsoft Entra ID.
+
+Prerequisites: an existing Ubuntu Server with sudo and console access. AD domain join is not required.
 
 This runbook records the working configuration and a clean-build sequence, not every intermediate troubleshooting attempt. Replace example credentials with unique secrets. Commands labeled Ubuntu run on SRV-APP01 unless stated otherwise; Windows commands run on the indicated Windows workstation.
 

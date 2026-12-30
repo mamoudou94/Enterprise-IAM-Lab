@@ -1,10 +1,5 @@
 # IAM-016 — Grafana Integration with Microsoft Entra ID (OAuth 2.0 / OIDC)
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 26, 2026  
-**Prerequisite:** IAM-015A (Keycloak Infrastructure), IAM-015B (SAML Federation)  
-**Status:** Grafana HTTPS, direct Entra SSO, Admin and Viewer tests passed.
-
 ## 1. Objective
 
 I deployed Grafana as a server-side web application and integrated it directly with Microsoft Entra ID using OpenID Connect and the OAuth 2.0 authorization code flow. I configured application-level authorization through Entra app roles and verified that users assigned Admin and Viewer received the corresponding Grafana access.

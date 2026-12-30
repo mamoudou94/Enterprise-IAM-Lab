@@ -1,9 +1,5 @@
 # IAM-019 — SCIM User Provisioning with Microsoft Entra ID
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 27–28, 2026  
-**Outcome:** Successfully established SCIM connectivity and provisioned Entra users into Grafana Cloud before their first sign-in. Diagnosed why scheduled provisioning had not started.
-
 ## 1. Objective
 
 Integrate Microsoft Entra ID with Grafana Cloud using SCIM to automate application account provisioning and prepare for ongoing user, group and access lifecycle management. Understand how SCIM complements the SAML federation and application role mapping implemented in IAM-018.

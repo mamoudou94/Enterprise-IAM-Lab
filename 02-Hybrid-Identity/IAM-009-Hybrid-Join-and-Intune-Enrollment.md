@@ -1,10 +1,5 @@
 # IAM-009 — Microsoft Entra Hybrid Join and Intune Enrollment
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 16, 2026  
-**Updated:** December 27, 2026  
-**Prerequisite:** IAM-008 — Hybrid Identity with Microsoft Entra Connect
-
 ## 1. Objective
 
 I integrated my domain-joined Windows workstation with Microsoft Entra ID and enrolled it in Intune to support centralized device management and device-based Conditional Access while retaining on-premises AD membership.

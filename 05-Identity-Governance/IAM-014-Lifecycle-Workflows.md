@@ -1,10 +1,5 @@
 # IAM-014 — Lifecycle Workflows (Joiner, Mover, Leaver)
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 20, 2026  
-**Prerequisite:** IAM-013 — Entitlement Management  
-**Status:** Implemented and successfully tested
-
 ## 1. Objective
 
 I implemented Microsoft Entra Lifecycle Workflows to automate identity lifecycle events in a hybrid Active Directory and Microsoft Entra ID environment. The design assigns appropriate access during onboarding, adjusts departmental permissions when an employee changes roles, and revokes access during offboarding.

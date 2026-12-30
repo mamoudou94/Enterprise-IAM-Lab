@@ -1,9 +1,5 @@
 # IAM-010 — Authentication Methods and Conditional Access
 
-**BarryTech Enterprise IAM Lab**  
-**Date:** December 16, 2026  
-**Prerequisite:** IAM-009 — Microsoft Entra Hybrid Join and Intune Enrollment
-
 ## 1. Objective
 
 I established an authentication and access control baseline in Microsoft Entra ID using security groups, MFA, passwordless authentication, device compliance and identity risk.
