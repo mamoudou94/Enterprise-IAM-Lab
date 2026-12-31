@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Secure an Azure-hosted workload using a system-assigned managed identity and Microsoft Graph application permissions, without a manually managed secret or certificate.
+I secured an Azure-hosted workload using a system-assigned managed identity and Microsoft Graph application permissions, without a manually managed secret or certificate.
 
 ## 2. Core IAM concepts
 
@@ -17,7 +17,7 @@ A **workload identity** represents an application, service, script or other soft
 
 A managed identity has a service principal but does not have a separate application object. It still has a client ID and a service principal object ID.
 
-Creating an Azure resource does not automatically create an App Registration. For our Automation Account, enabling the system-assigned identity creates a service principal. Without enabling or assigning an identity, the workload must use another configured authentication method.
+Creating an Azure resource does not automatically create an App Registration. For my Automation Account, enabling the system-assigned identity creates a service principal. Without enabling or assigning an identity, the workload must use another configured authentication method.
 
 ### 2.1 Authentication methods
 

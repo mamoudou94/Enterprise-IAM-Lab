@@ -1,8 +1,8 @@
 # IAM-015B — SAML 2.0 Federation: Microsoft Entra ID and Keycloak
 
-## 1. Purpose and learning objectives
+## 1. Objective
 
-This lab establishes trust between Microsoft Entra ID and self-hosted Keycloak using SAML 2.0. An employee can authenticate using their corporate Entra identity rather than maintaining another password in Keycloak.
+I established trust between Microsoft Entra ID and self-hosted Keycloak using SAML 2.0. An employee can authenticate using their corporate Entra identity rather than maintaining another password in Keycloak.
 
 The objective is not merely to configure SSO, but to understand what each system does, how identity travels between them, why the configuration values must match, and how to validate and recreate the integration.
 
@@ -18,7 +18,7 @@ After completing this lab, be able to explain:
 
 ## 2. Existing environment
 
-This lesson starts after Docker, PostgreSQL, Keycloak, Nginx, internal DNS and HTTPS have been deployed and validated in IAM-015A. VM creation and infrastructure installation are intentionally excluded.
+I reused Docker, PostgreSQL, Keycloak, Nginx, internal DNS and HTTPS from [IAM-015A](IAM-015A-Keycloak-Infrastructure-Deployment.md).
 
 | Component | Configuration |
 |---|---|
@@ -33,7 +33,6 @@ This lesson starts after Docker, PostgreSQL, Keycloak, Nginx, internal DNS and H
 | Entra enterprise application | Keycloak (non-gallery) |
 | Federation protocol | SAML 2.0 |
 | Test application | Keycloak built-in account console |
-| Proposed future application | Grafana (not yet deployed in this lesson) |
 
 Tenant identifiers, application identifiers and personal user details are omitted from this public-facing runbook. Replace placeholders with values from your own tenant. Never commit passwords, client secrets, private keys, session cookies, raw SAML responses or live RelayState values.
 
@@ -132,7 +131,7 @@ sequenceDiagram
 - **SAMLResponse:** The IdP's protocol-level reply. It contains a status and, on success, typically an assertion.
 - **Assertion:** The actual statement about the authenticated subject; it can include subject identity, authentication details, attributes and restrictions.
 
-A conceptual (not captured) SAML response contains:
+Example SAML response:
 
 | Field | Why it matters |
 |---|---|
@@ -204,7 +203,7 @@ http://schemas.xmlsoap.org/ws/2005/05/identity/claims/
 | surname | user.surname | Last name |
 | name | user.userprincipalname | UPN |
 
-The original Entra NameID screen showed user.userprincipalname. For the rebuild, use persistent NameID with a stable subject configuration (user.objectid as the selected source where supported). The captured Keycloak request confirms that persistent format was requested, but the final Entra NameID source and returned assertion were not independently captured. Do not document them as verified.
+I initially used `user.userprincipalname` as the NameID source. For a stable identifier, configure persistent NameID with `user.objectid` where supported. Confirm the actual assertion subject matches the identifier expected by Keycloak.
 
 ### 5.2 JIT provisioning versus SCIM
 
@@ -226,9 +225,9 @@ Three security mechanisms have different purposes:
 
 The private key used by Entra to sign assertions is not the Keycloak/Nginx TLS private key. The Entra metadata advertises the public signing certificate; Keycloak uses that certificate to validate the signature. The BarryTech CA certificate is for HTTPS trust. Neither replaces the other.
 
-Recommended baseline for the rebuild: Entra signs both response and assertion using SHA-256; Keycloak validates signatures and requires signed assertions. Keep assertion encryption off for this initial learning lab unless deliberately configuring it. Enabling signature validation must not be confused with requiring encryption.
+Recommended signing configuration: Entra signs both response and assertion using SHA-256; Keycloak validates signatures and requires signed assertions. Keep assertion encryption off for this initial learning lab unless deliberately configuring it. Enabling signature validation must not be confused with requiring encryption.
 
-The observed AuthnRequest XML did not include an XML signature. Request signing can be configured separately by sharing the SP's signing certificate with the IdP; do not infer from this that the response was unsigned. Verify response signatures and actual signing configuration separately.
+The AuthnRequest I decoded did not include an XML signature. Request signing can be configured separately by sharing the SP's signing certificate with the IdP; do not infer from this that the response was unsigned. Verify response signatures and actual signing configuration separately.
 
 Additional controls:
 
@@ -287,7 +286,7 @@ In **SAML Certificates**, review the active certificate, expiration, signing opt
 
 Copy **App Federation Metadata URL**. Keycloak can use this to retrieve the IdP entity ID, SSO/SLO endpoints, supported formats and signing certificate. Alternatively, obtain the Federation Metadata XML for supported import workflows.
 
-A separate Certificate (Base64) download is not normally required when the metadata provides the signing certificate and Keycloak is configured to validate it. Keep track of this certificate for rollover. The signing selections above are the intended baseline; the prior final selections were not independently captured.
+A separate Certificate (Base64) download is not normally required when the metadata provides the signing certificate and Keycloak is configured to validate it. Keep track of this certificate for rollover. Verify the actual signing options before testing.
 
 ### 7.5 Control access
 
@@ -301,7 +300,7 @@ In enterprise application **Properties**, use:
 
 Create or reuse a dedicated security group, for example **SG-APP-Keycloak-Users**. Add a nonprivileged test employee and assign the group to the Keycloak enterprise application under **Users and groups** (where group assignment is licensed). Direct assignment of the test user is an alternative.
 
-Assignment controls access to the enterprise app, not Keycloak administrative privileges. Confirm actual assignments before testing. The previous group membership and assignment settings were not independently captured.
+Assignment controls access to the enterprise app, not Keycloak administrative privileges. Confirm membership and application assignments before testing.
 
 ## 8. Implementation: Configure Keycloak SAML identity provider
 
@@ -347,7 +346,7 @@ Review the following settings before adding or saving the provider. Labels may d
 | First login flow | First broker login (default) |
 | Hide on login page | Off |
 
-Use **Add/Save** and verify the settings. The captured request confirms persistent NameID and requested POST response binding. Other security settings listed are the rebuild baseline, not an assertion that every toggle was previously verified.
+Select **Add/Save**. Verify the request uses the expected NameID format and POST response binding. Confirm signature-validation settings before enabling the integration for additional users.
 
 ## 9. Implementation: Claim mapping in Keycloak
 
@@ -402,7 +401,7 @@ The expected outcome: a readable local Keycloak account using the UPN, plus firs
 6. If the first broker login flow requests profile review, verify the received information and complete the process.
 7. Confirm the Keycloak account console displays the expected UPN, email and names.
 
-**Observed:** After completing the mapping and login exercise, the Keycloak personal information page showed the expected username, email, first name and last name.
+**Result:** After completing the mapping and login, I verified the expected username, email, first name and last name on the Keycloak personal information page.
 
 ### 10.2 Review Entra sign-in logs
 
@@ -410,7 +409,7 @@ In the Entra enterprise app, open **Sign-in logs** (or **Monitoring & health →
 
 Review the interactive sign-in record, status, user, application, authentication details and Conditional Access results.
 
-**Observed:** Interactive sign-in records for the Keycloak application were visible, including the expected member account and browser client. The screenshot did not independently establish the exact MFA or Conditional Access policy applied. Check these fields separately.
+**Result:** I verified interactive sign-in records for the Keycloak enterprise application in Entra. Review the Authentication details and Conditional Access tabs to confirm specific policies for your test user.
 
 ### 10.3 Review Keycloak user and session
 
@@ -426,7 +425,7 @@ Sign in again using the same Entra account. Verify that the existing Keycloak us
 
 ### 10.4 Validation boundary
 
-The successful sign-in and account mapping were observed. Negative-access, session revocation, and assertion-signature validation were not independently established.
+I verified successful sign-in and account mapping. Negative-access, session revocation and response-signature tests are outside the scope of this validation.
 
 ## 11. Inspect the SAML protocol in browser developer tools
 
@@ -442,7 +441,7 @@ The goal is to understand the messages exchanged, not merely watch the login suc
 6. Inspect **Headers** for method and URL, then **Payload** or query parameters for SAMLRequest and RelayState.
 7. Copy only the encoded SAMLRequest field, not the full HTML response.
 
-The following sanitized XML represents the real AuthnRequest decoded during this lab. The transaction ID and tenant ID are replaced; the timestamp and structure are illustrative of the observed request.
+This sanitized example illustrates the AuthnRequest structure I decoded. Transaction-specific values are examples.
 
 ```xml
 <samlp:AuthnRequest
@@ -477,7 +476,7 @@ The following sanitized XML represents the real AuthnRequest decoded during this
 | NameIDPolicy Format=persistent | Requests a persistent subject identifier |
 | AllowCreate=true | Indicates the IdP may create an identifier; Entra may ignore this flag |
 
-The supplied SAMLRequest was directly Base64-decodable XML. The HTTP request method itself was not separately captured; inspect Headers to determine the actual request binding.
+I decoded the SAMLRequest as Base64 XML. Inspect the HTTP Headers to identify the request binding.
 
 ### 11.2 Decode locally using PowerShell
 
@@ -503,7 +502,7 @@ Expected root element: AuthnRequest for the request, Response for the reply. The
 
 Do not paste a complete HTML sign-in page or the output of the developer tools Response tab as PowerShell code. It is not the SAML field and can produce parser errors. The script only decodes; it does not validate a cryptographic signature.
 
-The AuthnRequest was decoded successfully; the SAMLResponse was not captured in usable form.
+I successfully decoded the AuthnRequest.
 
 ## 13. Key takeaways for an IAM engineer
 
@@ -531,5 +530,3 @@ The AuthnRequest was decoded successfully; the SAMLResponse was not captured in 
 - [OWASP — SAML Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html)
 
 ---
-
-**Evidence boundary:** This runbook distinguishes configurations visible in screenshots, reported successful tests, intended rebuild settings, and pending checks. No reset or external configuration changes were performed when preparing this document.

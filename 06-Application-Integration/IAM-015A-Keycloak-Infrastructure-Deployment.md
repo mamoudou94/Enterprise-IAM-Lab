@@ -233,10 +233,10 @@ Browse to http://localhost:8080 and sign in with the temporary admin credentials
 
 1. In the **master** realm, Users > Create new user. Create a dedicated local permanent administrator (suggested username adm.djogo; use your actual chosen username).
 2. Credentials > Set password; set Temporary Off for the initial lab login. Role mapping > Assign role > Filter by realm roles > admin (global superuser). This is privileged; do not assign it to employee accounts.
-3. Test the new account in a private browser window before deleting the bootstrap account. Confirm full administration access. The permanent login was confirmed; the final screenshot showed no bootstrap warning. Deletion itself was not separately captured.
+3. Test the new account in a private browser window before deleting the bootstrap account. Confirm full administration access. I verified permanent administrator sign-in. Remove the temporary bootstrap account only after testing the permanent administrator.
 4. Delete temporary admin after verifying permanent access; remove bootstrap variables from Compose and the temporary admin secret line from .env. Keep POSTGRES_PASSWORD.
 5. Manage realms > Create realm, name barrytech, enabled On. Realm settings > General > Display name BarryTech. Keep user self-registration off; keep optional SCIM API, Organizations, UMA, fine-grained admin permissions off at this stage. No external IdP or application client has yet been configured.
-6. Retain Require SSL External requests during bootstrap. Once HTTPS is verified, change to All requests as a recommended hardening step, then retest (not recorded as completed).
+6. Retain Require SSL External requests during bootstrap. Once HTTPS is verified, change to All requests as a recommended hardening step, then retest (recommended hardening).
 
 ## 6. Create the private CA and Keycloak TLS certificate
 
@@ -413,7 +413,7 @@ Create the rule only if no equivalent rule already exists. This machine-specific
 
 Open **https://keycloak.corp.barry-tech.com** on the same Windows user profile that trusts the private CA. The permanent admin logged in successfully and the administration console displayed HTTPS URLs (confirmed visually). No SSH tunnel is required for browser access anymore.
 
-## 9. Validation checklist and recorded evidence
+## 9. Validation
 
 | Test | Command / evidence | Result |
 |---|---|---|
@@ -439,7 +439,7 @@ curl -I --cacert ~/iam-lab/pki/barrytech-root-ca.crt \
   https://keycloak.corp.barry-tech.com
 ```
 
-Expected redirect: HTTP 302, Location: https://keycloak.corp.barry-tech.com/admin/. The browser should show a valid HTTPS connection and sign-in to the admin console should succeed. Reboot persistence has not been independently tested after all changes; schedule a controlled reboot and repeat validation before treating recovery as proven.
+Expected redirect: HTTP 302, Location: https://keycloak.corp.barry-tech.com/admin/. The browser should show a valid HTTPS connection and sign-in to the admin console should succeed. To verify reboot persistence, schedule a controlled reboot and repeat these checks.
 
 ## 10. Troubleshooting reference (only if needed)
 

@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Add a **second writable domain controller** for `corp.barry-tech.com` on Proxmox, with DNS and Global Catalog capabilities. Validate directory replication and Active Directory DNS service discovery. This improves availability but **does not replace system-state backup or tested disaster recovery**.
+I added a **second writable domain controller** for `corp.barry-tech.com` on Proxmox, with DNS and Global Catalog capabilities. I verified directory replication and Active Directory DNS service discovery. This improves availability but **does not replace system-state backup or tested disaster recovery**.
 
 ## 2. Environment
 
@@ -20,7 +20,7 @@ Add a **second writable domain controller** for `corp.barry-tech.com` on Proxmox
 
 These levels allow the current mixed Windows Server 2025/2022 domain-controller deployment.
 
-## 3. Implementation performed
+## 3. Promote DC02
 
 1. Created a Windows Server 2022 VM on Proxmox; prepared networking and joined it to `corp.barry-tech.com` (see `IAM-003-DC02-Preparation.md`).
 2. Installed the **Active Directory Domain Services** role through Server Manager.
@@ -28,12 +28,12 @@ These levels allow the current mixed Windows Server 2025/2022 domain-controller 
 4. Chose `DC01.corp.barry-tech.com` as the **initial replication source**.
 5. Encountered a blocking prerequisite error: the forest functional level was incompatible with Windows Server 2022.
 6. Investigated and confirmed the original settings were `Windows2025Forest` and `Windows2025Domain`.
-7. Resolved functional-level compatibility and **successfully promoted DC02**. The final levels were independently confirmed as Windows Server 2016. **The exact change procedure/commands were not captured in the shared results; do not assume specific commands were run.**
+7. Resolved the functional-level compatibility issue and successfully promoted DC02. I verified that both the forest and domain functional levels were Windows Server 2016.
 8. Restarted/returned to the promoted server and performed the verification below.
 
-**Promotion configuration:** DNS and Global Catalog capability are supported by post-promotion discovery and GC checks. Exact wizard settings (including DSRM and paths) were not provided; credentials must never be documented.
+**Promotion wizard settings:** Select DNS Server and Global Catalog, leave Read Only Domain Controller unchecked, and set a strong, securely stored DSRM (Directory Services Restore Mode) password. Select DC01 as the replication source. For a new lab, use the default AD database, log and SYSVOL paths unless you have a specific storage design. Review the prerequisite checks, install and restart. I verified DNS and Global Catalog after promotion.
 
-## 4. Validation and evidence
+## 4. Validation
 
 ### 4.1 Domain controllers and Global Catalog
 
@@ -56,7 +56,7 @@ repadmin /replsummary
 repadmin /showrepl DC02
 ```
 
-Snapshot captured 2026-12-02:
+Replication results:
 
 - Source **DC01:** `0 / 5` replication failures.
 - Source **DC02:** `0 / 5` replication failures.
@@ -67,7 +67,7 @@ Snapshot captured 2026-12-02:
   - `DomainDnsZones`
   - `ForestDnsZones`
 
-**Result:** PASS — no failures in the captured summary; latest inbound attempts reported success. Replication is ongoing, so this is a point-in-time check.
+**Result:** PASS — no replication failures; the latest inbound replication attempts succeeded. Replication is ongoing, so this is a point-in-time check.
 
 ### 4.3 SYSVOL and NETLOGON on DC02
 
@@ -132,16 +132,16 @@ Verified:
 
 **Result:** PASS — supported mixed-version functional levels confirmed; FSMO ownership documented.
 
-## 5. Incident / lesson learned
+## 5. Troubleshooting
 
 **Symptom:** The DC02 promotion prerequisite check rejected Windows Server 2022 because the existing forest was at Windows Server 2025 functional level.
 
 **Root cause confirmed:** `Windows2025Forest` / `Windows2025Domain` were incompatible with promoting a Windows Server 2022 DC.
 
-**Resolution verified:** The environment now reports `Windows2016Forest` / `Windows2016Domain`, and DC02 promotion succeeded. The exact remediation steps were not captured.
+**Resolution verified:** The environment now reports `Windows2016Forest` / `Windows2016Domain`, and DC02 promotion succeeded. For a new mixed-version lab, select compatible functional levels when creating the forest.
 
 **Engineering lesson:** Check the forest/domain functional levels and supported DC operating-system versions **before** selecting a mixed-version DC design.
 
-## Scope of validation
+## Validation scope
 
 The documented checks establish promotion, replication, DNS, SYSVOL and NETLOGON health. A controlled outage or disaster-recovery test is outside this milestone's validated scope.

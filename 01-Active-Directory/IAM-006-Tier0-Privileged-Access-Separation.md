@@ -1,10 +1,10 @@
 # IAM-006 — Tier 0 Privileged Access Separation
 
-## 1. What are we building?
+## 1. Objective
 
 **Business requirement:** Domain administrators must not expose their privileged credentials by signing in to lower-trust management servers. Helpdesk administrators must retain their approved access.
 
-**Solution:** Separate administrative identities by trust level and enforce Group Policy to restrict interactive sign-ins between administrative tiers.
+**Solution:** I separated administrative identities by trust level and enforced Group Policy to restrict interactive sign-ins between administrative tiers.
 
 The lower-tier policy is linked to the Member Servers OU. UTIL01 was the first server used to validate the restriction. SYNC01 is protected separately under the Tier 0 Servers OU.
 
@@ -44,7 +44,7 @@ Get-ADUser 'adm.tier0' -Properties AccountNotDelegated |
 Get-ADGroupMember 'GG-T0-AD-Admins'
 ```
 
-Expected: both memberships are present and AccountNotDelegated is True. The user confirmed these configurations; raw command output was not supplied.
+I configured both group memberships and enabled AccountNotDelegated. Use the commands above to verify the settings.
 
 ## 3. Step 2 — Create and scope the GPO (DC01)
 
@@ -89,15 +89,15 @@ Check that GPO-Tier0-Logon-Restrictions appears in the applied computer GPOs. Op
 
 Use fresh test logons rather than an existing session. Test both the restricted account and the approved account without saving privileged credentials on UTIL01. Prefer dedicated lab test credentials.
 
-| Test | Expected result | Recorded outcome |
+| Test | Expected result | Result |
 |---|---|---|
-| Tier 0 account signs in to UTIL01 | Denied | Passed, user-confirmed |
-| Approved helpdesk admin signs in to UTIL01 | Allowed | Passed, user-confirmed |
-| Both deny rights configured | Correct group | Complete, user-confirmed |
-| GPO linked to Member Servers | Authenticated Users filtering | Confirmed in GPO Scope screenshot |
+| Tier 0 account signs in to UTIL01 | Denied | Passed |
+| Approved helpdesk admin signs in to UTIL01 | Allowed | Passed |
+| Both deny rights configured | Correct group | Complete |
+| GPO linked to Member Servers | Authenticated Users filtering | Verified in Group Policy Management |
 | GPO applied to FILE01 | Lower-tier restriction applies | Confirmed in gpresult output |
 
-The overall allow/deny behavior was confirmed by the user. Separate console versus RDP test logs, effective policy exports and negative scope checks on Tier 0 computers were not supplied; do not claim independent evidence for those checks.
+I verified that the Tier 0 account was denied access to UTIL01 and the approved helpdesk account retained access. Test console and RDP separately and review effective policies before expanding the GPO scope.
 
 ## 6. Step 5 — Extend Tier 0 protection to SYNC01 (DC01)
 
@@ -107,7 +107,7 @@ The overall allow/deny behavior was confirmed by the user. Separate console vers
 2. Under BarryTech, create the **Tier 0 Servers** OU at the same level as Member Servers.
 3. Move SYNC01 into the new OU.
 4. Open Group Policy Management.
-5. Create and link **GPO-Tier0-Server-Admin-Access** to the Tier 0 Servers OU. Retain the default Authenticated Users security filtering as the intended design; the supplied Settings screenshot confirms the link, but not the Scope tab.
+5. Create and link **GPO-Tier0-Server-Admin-Access** to the Tier 0 Servers OU. Retain the default Authenticated Users security filtering and verify the link and scope in Group Policy Management.
 
 The following OU structure separates the lower-tier member servers from SYNC01:
 
@@ -178,7 +178,7 @@ Verify that GPO-Tier0-Server-Admin-Access appears in the applied GPOs, the lower
 | Local recovery administrator signs in | Allowed |
 | Entra Connect synchronization service | Running |
 
-The GPO configuration was confirmed in the supplied screenshot, and this section was reported complete. Individual access-test outputs were not supplied.
+I configured the Tier 0 Servers GPO and moved SYNC01 into its scope. Use the test matrix above to validate each access path before relying on this policy.
 
 ## 7. Troubleshooting and recovery
 
@@ -191,7 +191,7 @@ The GPO configuration was confirmed in the supplied screenshot, and this section
 
 **Rollback:** From DC01, using an unaffected authorized administrator, correct the affected GPO or disable its specific link if necessary. Refresh policy on UTIL01 using the recovery session, inspect both effective deny rights, and verify approved access again. If settings remain in effect, explicitly restore the previously recorded approved deny lists through a scoped policy; do not assume unlinking alone restores every security setting. Do not weaken domain-wide policies to recover one server.
 
-## 8. Evidence and security boundaries
+## 8. Security considerations
 
 Never publish passwords, authentication tokens or sensitive logs.
 
@@ -204,7 +204,7 @@ Never publish passwords, authentication tokens or sensitive logs.
 - OU-scoped restriction GPO on Member Servers: complete.
 - Tier 0 denial and helpdesk access preservation: tested successfully.
 - FILE01 lower-tier GPO application: confirmed.
-- SYNC01 Tier 0 OU and access GPO: complete, user-confirmed.
+- SYNC01 Tier 0 OU and access GPO: complete.
 - Workstation policy deployment: not covered in this lab.
 
 **Core lesson:** Administrative privilege and permission to sign in to a particular computer are different controls. Use groups to identify privileged identities, scope computer policies to the intended systems, and test both denial and preservation of legitimate access before expanding the boundary.

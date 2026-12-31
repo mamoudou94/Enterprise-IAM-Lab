@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Integrate Microsoft Entra ID with Grafana Cloud using SCIM to automate application account provisioning and prepare for ongoing user, group and access lifecycle management. Understand how SCIM complements the SAML federation and application role mapping implemented in IAM-018.
+I integrated Microsoft Entra ID with Grafana Cloud using SCIM and validated on-demand account provisioning before users' first SAML sign-in. SCIM complements the SAML federation and application role mapping I implemented in IAM-018.
 
 ## 2. Architecture
 
@@ -65,7 +65,7 @@ RFC 7643 defines the identity schemas; RFC 7644 defines the HTTP protocol.
 
 Support for individual operations and attributes depends on the application.
 
-Example SCIM user resource (illustrative, not a captured request):
+Example SCIM user resource:
 
 ```json
 {
@@ -245,7 +245,7 @@ Successful on-demand provisioning proves the provisioning path works for the sel
 
 ## 9. Scope of validation
 
-SCIM connectivity and on-demand user creation were confirmed. Automatic synchronization, group membership synchronization and downstream mover/leaver behavior were not independently confirmed.
+I verified SCIM connectivity and on-demand user creation. I did not validate scheduled synchronization, group membership synchronization or downstream mover/leaver behavior.
 
 ## 10. Key takeaways
 

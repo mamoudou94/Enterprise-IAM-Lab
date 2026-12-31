@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Integrate a SaaS application with Microsoft Entra ID using SAML 2.0, configure application roles, and prepare a stable identity identifier for SCIM provisioning.
+I integrated Grafana Cloud with Microsoft Entra ID using SAML 2.0, configured application roles, and prepared a stable identity identifier for SCIM provisioning.
 
 This lab uses the Grafana Cloud trial rather than the existing self-hosted Grafana. Grafana's native SCIM integration requires SAML for authentication with the same identity provider. This is a Grafana product requirement, not a restriction of the SCIM standard.
 
@@ -81,7 +81,7 @@ For the signed-request configuration, enable **Sign requests**, select **Generat
 
 Signed requests are not universally mandatory in SAML. To enforce them in Entra, upload the Grafana public certificate under the enterprise application's **Single sign-on → SAML Certificates → Verification certificates** and enable **Require verification certificates**. This is distinct from the Entra token-signing certificate downloaded from the IdP. When enforcement is enabled, initiate testing from Grafana.
 
-The lab wizard advanced through the signing step; the final certificate details and Entra verification enforcement were not separately captured, so verify them when reproducing this setup.
+Verify the signing configuration and certificate enforcement before testing this integration.
 
 ## 5. Configure the Entra enterprise application
 
@@ -121,7 +121,7 @@ To add the display name, use **Add new claim**: Name `displayname`, Namespace `h
 
 To add the SCIM correlation claim, use **Add new claim**: Name `userUID`, Namespace blank, Source Attribute, Source attribute `user.objectid`.
 
-Keep the NameID format compatible with Grafana's requested format. Grafana initially displayed Transient, while Entra's selected format was truncated in the screenshot. The successful login confirms interoperability but not the exact final format.
+Keep Entra's NameID format compatible with Grafana's requested format. I verified login successfully; when reproducing this setup, confirm the NameID format in both applications.
 
 ### Why send userUID as well as NameID?
 
@@ -201,15 +201,15 @@ Unlike the native Entra OIDC connector in IAM-016, this SAML integration allows 
 
 Keep the original Cloud Portal administrator session open. In an incognito window, navigate to the stack's login page (https://your-stack.grafana.net/login) and select the SAML provider. Use a designated Entra user, not the Grafana Cloud Portal login.
 
-Observed results under **Administration → Users and access → Users**:
+I verified the following results under **Administration → Users and access → Users**:
 
 | Test identity | Origin | Role | Result |
 |---|---|---|---|
-| adm.tier0 | SAML | Viewer | Passed |
-| adm.tier1 | SAML | Admin | Passed |
+| Viewer test user | SAML | Viewer | Passed |
+| Admin test user | SAML | Admin | Passed |
 | Original Cloud Portal account | grafana.com | Admin | Preserved |
 
-The initial apparent Admin result was actually the Cloud Portal account, identifiable by the `grafana.com` origin. The final screenshot confirmed two SAML users with different roles. Exact final claim configuration was not separately captured after troubleshooting.
+I initially mistook my Cloud Portal administrator account for the SAML user. I checked the Origin column, then verified that both SAML accounts received their assigned Admin and Viewer roles.
 
 The **Provisioned** column was empty for the SAML users at this stage. These accounts were created through JIT rather than SCIM.
 

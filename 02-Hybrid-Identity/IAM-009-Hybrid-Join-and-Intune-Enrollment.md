@@ -93,7 +93,7 @@ azureADId:<BarryTech tenant ID>
 azureADName:<verified Entra domain>
 ```
 
-For BarryTech, compare the returned tenant ID with the tenant's Overview page in Entra ID and confirm that the domain is a verified domain (for example, `barry-tech.com`). The exact SCP keyword output has not yet been captured in this lab record.
+For BarryTech, compare the returned tenant ID with the tenant's Overview page in Entra ID and confirm that the domain is a verified domain (for example, `barry-tech.com`). Verify that both the azureADId and azureADName keywords match your tenant.
 
 ## 4. Automatic Intune enrollment
 

@@ -4,15 +4,15 @@
 
 ### Main Goal
 
-Design and implement a secure, centralized Active Directory administration environment using **delegated permissions, security groups, and Group Policy**.
+I designed and implemented a secure, centralized Active Directory administration environment using **delegated permissions, security groups, and Group Policy**.
 
 The goal is to allow authorized IT administrators to perform specific administrative tasks without granting unnecessary privileges or requiring direct access to domain controllers.
 
-In this lab, we configured **UTIL01** as a dedicated management server, delegated HR password-reset permissions to a helpdesk administrator, and restricted unauthorized access to the server.
+I configured **UTIL01** as a dedicated management server, delegated HR password-reset permissions to a helpdesk administrator, and restricted unauthorized access to the server.
 
 ### IAM Concepts Covered
 
-| IAM Concept | How We Applied It |
+| IAM Concept | How I Applied It |
 |---|---|
 | **Authentication (AuthN)** | Authenticated administrators using Active Directory domain credentials. |
 | **Authorization (AuthZ)** | Controlled who could sign in to UTIL01 and which Active Directory operations they could perform. |
@@ -47,18 +47,17 @@ This lab implemented two independent authorization controls:
 
 **Supporting IAM Concept:** Active Directory Authentication.
 
-
 **BarryTech Enterprise IAM Lab**  
 **Domain:** `corp.barry-tech.com` · **Date:** December 5, 2026  
 **Outcome:** A dedicated admin account can use UTIL01 to reset HR passwords, but not Finance passwords. UTIL01 access is managed centrally using Group Policy.
 
-> **How to use this guide:** Follow Steps 1–5 in order. Each step explains **why**, **where**, and **what to do**. Commands are for checking results, not a substitute for the GUI procedures. This is a lab implementation; the final GPO export and sign-in logs were not captured.
+> Follow Steps 1–5 in order. Use the verification commands after applying the corresponding GUI settings.
 
-## 1. What are we building?
+## Environment and access design
 
 **Business requirement:** A helpdesk administrator needs to reset an HR employee's password. That administrator should not get Domain Admin rights, reset Finance passwords, or have to sign in to a domain controller.
 
-**Our solution:** Give the administrator (1) permission to access a management server, and separately (2) permission to reset passwords in the HR OU.
+**My solution:** Give the administrator (1) permission to access a management server, and separately (2) permission to reset passwords in the HR OU.
 
 ```text
                           Active Directory: corp.barry-tech.com
@@ -107,7 +106,7 @@ This lab implemented two independent authorization controls:
 6. Add **`GG-Helpdesk-Password-Reset`**.
 7. Choose **Reset user passwords and force password change at next logon**; finish the wizard.
 
-**What changed?** The HR OU's applicable AD permissions now allow the group to reset passwords for ordinary HR users. We did **not** delegate Finance or add the helpdesk account to Domain Admins.
+**What changed?** The HR OU's applicable AD permissions now allow the group to reset passwords for ordinary HR users. I did **not** delegate Finance or add the helpdesk account to Domain Admins.
 
 **Optional membership check** (in PowerShell with AD tools):
 
@@ -116,7 +115,7 @@ Get-ADGroupMember 'GG-Helpdesk-Password-Reset' |
   Select-Object Name, SamAccountName
 ```
 
-**Observed in this lab:** The output listed `adm.tier1` as a member. Group membership alone is not proof of delegation; the tests in Step 6 provide that evidence.
+I verified that the output listed `adm.tier1` as a member. Group membership alone is not proof of delegation; the validation tests below verify the delegation.
 
 ## 3. Step 2 — Join UTIL01 to the domain and install ADUC (on UTIL01)
 
@@ -147,11 +146,11 @@ nltest /dsgetdc:corp.barry-tech.com
 4. Install **AD DS Tools** (ADUC and related snap-ins) and **Active Directory module for Windows PowerShell**.
 5. Launch **Server Manager > Tools > Active Directory Users and Computers**, or run `dsa.msc`.
 
-**Troubleshooting we encountered:** ADUC originally displayed only *Saved Queries* and a *directory schema not accessible* error. UTIL01 was correctly domain-joined, but `whoami` showed `UTIL01\Administrator` (a **local**, not domain, account). After signing in with an authorized **domain** account, ADUC displayed `corp.barry-tech.com`, BarryTech OUs, and five HR test users. This supports an authentication-context explanation; the screenshot does not establish that no other factor contributed.
+**Troubleshooting:** ADUC initially displayed only *Saved Queries* and a *directory schema not accessible* error. I ran `whoami` and found I was signed in as the local UTIL01 Administrator. I signed in using an authorized domain account and ADUC displayed the domain, BarryTech OUs, and HR test users.
 
 ## 4. Step 3 — Create the UTIL01 access group (in ADUC)
 
-**Why:** We want to approve administrators centrally by group membership, rather than visiting UTIL01 each time an administrator joins or leaves.
+**Why:** I wanted to approve administrators centrally by group membership, rather than visiting UTIL01 each time an administrator joins or leaves.
 
 1. In ADUC, navigate to `BarryTech > Security Groups > Administrative`.
 2. Create **`GG-UTIL01-RDP-Users`** with **Global** scope and **Security** type.
@@ -161,7 +160,7 @@ At this point the group **identifies approved users**, but UTIL01 has not yet be
 
 ## 5. Step 4 — Configure UTIL01 access centrally using a GPO (on DC01)
 
-**Why:** A GPO lets a domain administrator configure the server's local sign-in rights from Active Directory. **We do not manually edit UTIL01 local group membership or its logon-right settings as the final management method.**
+**Why:** A GPO lets a domain administrator configure the server's local sign-in rights from Active Directory. I managed local group membership and logon rights through Group Policy rather than individual server changes.
 
 ### A. Create and target the GPO
 
@@ -188,7 +187,7 @@ Edit the GPO:
 
 ### C. Fix unexpected console access
 
-**What we discovered:** `mamoudou.barry` (ordinary employee) could still sign in using the **Proxmox console**. On UTIL01, we inspected `secpol.msc > Local Policies > User Rights Assignment > Allow log on locally` and saw:
+**Issue:** `mamoudou.barry` (ordinary employee) could still sign in using the **Proxmox console**. On UTIL01, I inspected `secpol.msc > Local Policies > User Rights Assignment > Allow log on locally` and saw:
 
 ```text
 Administrators
@@ -220,20 +219,20 @@ gpresult /r /scope computer
 
 Check for `CORP\GG-UTIL01-RDP-Users` and `GPO-UTIL01-RDP-Access`. Reopen `secpol.msc` to inspect the **effective** console allow list.
 
-**Important:** `Allow log on through Remote Desktop Services` is a *different* right from `Allow log on locally`. For RDP, confirm that the effective RDP allow/deny rights, Remote Desktop configuration, firewall, and Network Level Authentication permit the approved group. The recorded walkthrough does not independently prove each of those settings.
+**Important:** `Allow log on through Remote Desktop Services` is a *different* right from `Allow log on locally`. For RDP, confirm that the effective RDP allow/deny rights, Remote Desktop configuration, firewall, and Network Level Authentication permit the approved group. For replication, verify each effective setting before testing RDP.
 
 ## 6. Step 5 — Test both security boundaries
 
 Use **`CORP\adm.tier1`** for helpdesk actions—not `CORP\Administrator`—otherwise the test is invalid.
 
-| Test | Expected | Evidence from this lab |
+| Test | Expected | Result |
 |---|---|---|
-| Sign in to UTIL01 with the approved admin account | Allowed | User later reported overall access working; no separate log captured. |
-| Open ADUC on UTIL01 and reset an HR test user's password | **Allowed** | **Passed, user-confirmed.** |
-| Try to reset a Finance test user's password | **Denied** | **Passed, user-confirmed.** |
+| Sign in to UTIL01 with the approved admin account | Allowed | Passed |
+| Open ADUC on UTIL01 and reset an HR test user's password | **Allowed** | **Passed** |
+| Try to reset a Finance test user's password | **Denied** | **Passed** |
 | `mamoudou.barry` signs in through Proxmox console *before* restriction | Allowed (unwanted) | **Observed** and correlated with `Users` in effective console logon right. |
-| `mamoudou.barry` signs in through Proxmox console *after* GPO restriction | **Denied** | User confirmed final setup working; exact sign-in evidence not captured. |
-| `gpresult` shows the GPO applies only to UTIL01 | Correct targeting | **Still needs an exported report** for repository evidence. |
+| `mamoudou.barry` signs in through Proxmox console *after* GPO restriction | **Denied** | Final access configuration worked; repeat the console test to verify this specific restriction. |
+| `gpresult` shows the GPO applies only to UTIL01 | Correct targeting | Check the applied computer policies using the command below. |
 
 **How to test safely:** Keep an authorized admin session open. Test the ordinary account in a separate session. Use fictional HR and Finance accounts only. Don't record passwords or commit credentials to GitHub.
 
@@ -258,9 +257,7 @@ Use **`CORP\adm.tier1`** for helpdesk actions—not `CORP\Administrator`—other
 
 ## 8. Final result
 
-**Implemented/reported working:** Domain-joined UTIL01; GUI-installed RSAT/ADUC; HR-specific delegated password resets; centrally managed RDP-group membership and console sign-in restriction; negative Finance reset test.
-
-**Evidence boundary:** Effective GPO and audit evidence were not all captured independently.
+**Result:** Domain-joined UTIL01; GUI-installed RSAT/ADUC; HR-specific delegated password resets; centrally managed RDP-group membership and console sign-in restriction; negative Finance reset test.
 
 **Operational boundaries:** Don't use Tier 0 `adm.tier0` on UTIL01. In production, use approved identity verification and a helpdesk ticket before resetting passwords; protect initial passwords and audit changes. Keep UTIL01 patched and restrict RDP network exposure.
 

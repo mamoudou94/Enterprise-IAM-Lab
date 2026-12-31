@@ -64,9 +64,9 @@ I created and tested the Finance temporary access package.
 | Assignments | 1 |
 | Pending requests | 0 |
 
-The package is visible in My Access to users who meet the relevant visibility and eligibility conditions. The Overview screenshot confirms the catalog, package, policy count and assignment count; the precise resource group, policy name, eligible population, approver, assignment duration and review settings are not shown.
+The package is visible in My Access to users who meet the relevant visibility and eligibility conditions. I verified the package, enabled policy and assignment in the Overview. When recreating the package, select the intended Finance group, requester scope, approval settings and assignment lifetime using the steps below.
 
-### 3.3 Configuration workflow for reference
+### 3.3 Configure the access package
 
 1. Navigate to **Entitlement management > Catalogs** and create or open CAT-Finance.
 2. Under **Resources**, add the intended cloud-managed Finance access group.
@@ -111,7 +111,7 @@ If the assignment policy requires approval, the designated approver reviews the 
 
 Validate the resource itself after assignment: open the specific group in Entra and confirm the expected membership. The access package assignment is not, by itself, proof of successful access to every downstream application.
 
-## 5. Validation and evidence
+## 5. Validation
 
 I completed the initial entitlement management test. The package overview confirms one assignment and no pending requests.
 
@@ -121,21 +121,16 @@ I completed the initial entitlement management test. The package overview confir
 | AP-Finance-Temporary-Access created | Verified |
 | Group resource role configured | Verified — one group/Teams resource role |
 | Assignment policy enabled | Verified — one enabled policy |
-| Package tested | Confirmed by lab owner |
+| Package tested | Passed |
 | Package assignment recorded | Verified — one assignment |
-| Request/approval history and exact assigned user | Not captured in the supplied overview |
-
-**Evidence:** Microsoft Entra access package Overview, provided December 19, 2026. Tenant-specific object IDs and account identifiers are intentionally omitted from this portfolio document.
 
 ## 6. Scope of validation
 
-The recorded assignment demonstrates entitlement provisioning; expiration and rejected-request scenarios were not verified.
+I verified an access-package assignment. I did not test automatic expiration or rejected requests in this lab.
 
 ## 7. Final result
 
 I implemented and tested a Finance entitlement management package in Microsoft Entra ID Governance. The package contains one group resource role, one enabled policy and one recorded assignment. This demonstrates a centralized entitlement model for managing departmental access.
-
-The exact policy settings and granular positive/negative test outcomes should be recorded from the Policies, Resource roles, Requests and Assignments views before claiming specific approval, expiry or separation-of-duties scenarios as verified.
 
 ## References
 

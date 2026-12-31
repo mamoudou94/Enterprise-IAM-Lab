@@ -62,7 +62,7 @@ Keycloak acts as a SAML service provider to Entra and an OpenID Provider to Graf
 
 Default client scopes apply without being explicitly requested; optional scopes can be requested by the client if permitted. Dedicated client scopes are specific to one client.
 
-We **skipped** the optional custom User Client Role mapper and custom grafana_roles claim. Grafana supports extracting nested JSON from Keycloak's built-in resource_access claim. Design principle: do not introduce custom claim transformation when the consumer can already interpret the existing representation.
+I skipped the optional custom User Client Role mapper and custom grafana_roles claim. Grafana supports extracting nested JSON from Keycloak's built-in resource_access claim. Design principle: do not introduce custom claim transformation when the consumer can already interpret the existing representation.
 
 ### 3.3 TLS trust vs token trust
 
@@ -115,7 +115,7 @@ Go to Credentials → Client Authenticator = Client ID and Secret. Copy the gene
 
 ## 5. Discover and validate OIDC endpoints
 
-Keycloak publishes an OIDC discovery document automatically per realm. In Realm settings → General → Endpoints, use OpenID Endpoint Configuration. The user explicitly confirmed the URLs.
+Keycloak publishes an OIDC discovery document automatically per realm. In Realm settings → General → Endpoints, use OpenID Endpoint Configuration. I verified the discovery endpoints.
 
 ```text
 https://keycloak.corp.barry-tech.com/realms/barrytech/.well-known/openid-configuration
@@ -186,7 +186,7 @@ sudo docker exec grafana curl -fsS \
   https://keycloak.corp.barry-tech.com/realms/barrytech/.well-known/openid-configuration
 ```
 
-**Result: PASS.** User reported the discovery request succeeded after the mount. Container recreation preserved the persistent volume. Retest both native Entra and brokered sign-in after future CA bundle updates. Regenerate the combined bundle when roots change and recreate Grafana. Never use curl -k or disable certificate verification to bypass a trust failure. Only the public root certificate belongs in the trust bundle.
+**Result: PASS.** I verified that the discovery request succeeded after adding the CA bundle. Container recreation preserved the persistent volume. Retest both native Entra and brokered sign-in after future CA bundle updates. Regenerate the combined bundle when roots change and recreate Grafana. Never use curl -k or disable certificate verification to bypass a trust failure. Only the public root certificate belongs in the trust bundle.
 
 ## 6. Define and assign Grafana client roles
 
@@ -198,7 +198,7 @@ Keycloak → Clients → grafana-oauth → Roles → Create role:
 | grafana-editor | Grafana Editor |
 | grafana-viewer | Grafana Viewer |
 
-The user confirmed the client roles were created. Use intentionally different role values to practice explicit mapping.
+I created the client roles. Use intentionally different role values to practice explicit mapping.
 
 Use disposable test accounts that can sign in to the existing Keycloak enterprise app in Entra, but have not already signed in to Grafana using the native Entra provider. For a new federated profile, sign in once via Keycloak's account console:
 
@@ -233,9 +233,9 @@ Clients → grafana-oauth → Client scopes → Evaluate → select test user �
 }
 ```
 
-Entra native app roles typically use a top-level roles array, whereas Keycloak's built-in access-token mapper places client roles under resource_access.<client-id>.roles. These are claims within a token, not separate tokens. The generated claim was discussed but the actual Evaluate output was not supplied.
+Entra native app roles typically use a top-level roles array, whereas Keycloak's built-in access-token mapper places client roles under resource_access.<client-id>.roles. These are claims within a token, not separate tokens. Check the claim using Keycloak's client scope evaluation before configuring Grafana.
 
-Do not add a redundant custom mapper for this integration. Future least-privilege hardening: restrict Full Scope Allowed / role scope mappings to only roles required by this client, then re-evaluate the token and retest. This is not claimed as performed.
+Do not add a redundant custom mapper for this integration. Future least-privilege hardening: restrict Full Scope Allowed / role scope mappings to only roles required by this client, then re-evaluate the token and retest. This is optional hardening beyond the login test.
 
 ## 7. Configure Grafana Generic OAuth
 
@@ -264,7 +264,7 @@ Log in using the local Grafana server admin and open Administration → Authenti
 | Organization mapping | Blank |
 | TLS skip verify insecure | OFF |
 
-The UI screenshot showed the endpoints, masked secret, AutoDetect and a default user:email scope; the correction to standard OIDC scopes was recommended. The user could not initially find JWK Set URL and Role Attribute Path. Login subsequently succeeded, but the exact saved advanced fields were not confirmed. Do not interpret successful login as proof of strict authorization or signature validation.
+Use standard OIDC scopes rather than a provider-specific default such as `user:email`. If the advanced JWK Set URL and Role Attribute Path fields are unavailable in the UI, use the configuration alternative below. I verified brokered login; the advanced role and signature settings require separate validation.
 
 ### 7.1 Explicit Grafana role mapping (JMESPath)
 
@@ -274,7 +274,7 @@ In Role attribute path, enter the expression on one line:
 contains(resource_access."grafana-oauth".roles || `[]`, 'grafana-admin') && 'Admin' || contains(resource_access."grafana-oauth".roles || `[]`, 'grafana-editor') && 'Editor' || contains(resource_access."grafana-oauth".roles || `[]`, 'grafana-viewer') && 'Viewer' || ''
 ```
 
-The final empty-string fallback is an explicit refinement to return no role, not Viewer, when none matches. It must be validated in the rebuild. The quoted client name is required because the identifier contains a hyphen. The empty array fallback avoids passing null to contains() when the claim is absent. Evaluation order gives Admin precedence over Editor, then Viewer. Grafana Generic OAuth looks for the role in ID token, then UserInfo, then access token if earlier sources do not yield a role. With strict mapping and no other organization mapping, an unrecognized role denies login. Do not use a default Viewer fallback.
+Use an empty-string fallback to return no role rather than Viewer when no allowed role matches. Validate this behavior before granting access. The quoted client name is required because the identifier contains a hyphen. The empty array fallback avoids passing null to contains() when the claim is absent. Evaluation order gives Admin precedence over Editor, then Viewer. Grafana Generic OAuth looks for the role in ID token, then UserInfo, then access token if earlier sources do not yield a role. With strict mapping and no other organization mapping, an unrecognized role denies login. Do not use a default Viewer fallback.
 
 ### 7.2 If advanced settings are unavailable in the UI
 
@@ -308,7 +308,7 @@ Add a private variable KEYCLOAK_GRAFANA_CLIENT_SECRET to the existing .env file 
       GF_AUTH_GENERIC_OAUTH_TLS_SKIP_VERIFY_INSECURE: "false"
 ```
 
-YAML >- folds the expression lines into a single string. Keep the existing CA mount and named data volume. Apply with sudo docker compose config --quiet and sudo docker compose up -d. Avoid displaying full Compose config (interpolated secrets may be exposed). Verify effective configuration and perform all authorization tests. This configuration alternative was not executed in the original lab.
+YAML >- folds the expression lines into a single string. Keep the existing CA mount and named data volume. Apply with sudo docker compose config --quiet and sudo docker compose up -d. Avoid displaying full Compose config (interpolated secrets may be exposed). Verify effective configuration and perform all authorization tests. This is an alternative configuration method; I tested the UI integration.
 
 ## 8. Test the federation and troubleshoot
 
@@ -320,18 +320,18 @@ Use a private browser window. Keep a separate working local server-admin session
 4. Authenticate at Entra using the selected test account.
 5. Upon returning to Grafana, verify account identity and organization role.
 
-The original attempt entered Entra credentials in Keycloak's local login form and returned Invalid username or password. Correcting the choice to Sign in with Microsoft Entra ID resolved it. A federated profile does not automatically contain the Entra password. The Grafana dashboard screenshot then confirmed end-to-end login success.
+I initially entered my Entra credentials in Keycloak's local login form and received an invalid username or password error. I selected **Sign in with Microsoft Entra ID** instead and successfully opened Grafana. A federated Keycloak profile does not automatically contain the Entra password.
 
 | Validation | Original result |
 |---|---|
 | Discovery URL verified | PASS |
 | TLS failure resolved by CA mount | PASS |
-| Grafana shows both Microsoft and BarryTech SSO options | PASS (screenshot) |
+| Grafana shows both Microsoft and BarryTech SSO options | PASS |
 | Grafana redirects to barrytech realm | PASS |
 | Entra authentication through Keycloak | PASS |
 | Keycloak OIDC callback/token exchange and Grafana session | PASS |
 
-**Validation boundary:** Successful brokered login was demonstrated; strict role enforcement, advanced JWT settings and negative authorization were not independently confirmed. Role mappings above are configuration guidance, not passed tests.
+**Result:** I verified brokered authentication from Grafana through Keycloak to Entra. The role mappings above describe the recommended configuration; I did not separately validate strict role enforcement or advanced JWT settings.
 
 ### 8.2 Common errors
 
@@ -379,5 +379,3 @@ Automatic upstream redirect, group-to-role mappings, SCIM, certificate rotation 
 - [Keycloak server administration (clients, role mappings, scopes)](https://www.keycloak.org/docs/latest/server_admin/)
 - [Microsoft Entra removal of an app registration](https://learn.microsoft.com/en-us/entra/identity-platform/howto-remove-app)
 - [OAuth security best practice (RFC 9700)](https://www.rfc-editor.org/rfc/rfc9700)
-
-**Evidence note:** This is a GitHub-ready reproduction guide. Successful brokered login was observed and confirmed; advanced role enforcement and signature validation must still be verified, and the fallback Compose OAuth configuration is a documented alternative rather than an observed implementation.

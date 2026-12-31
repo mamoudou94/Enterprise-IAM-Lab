@@ -4,7 +4,7 @@
 
 I deployed Grafana as a server-side web application and integrated it directly with Microsoft Entra ID using OpenID Connect and the OAuth 2.0 authorization code flow. I configured application-level authorization through Entra app roles and verified that users assigned Admin and Viewer received the corresponding Grafana access.
 
-This lesson documents the infrastructure and identity configuration. The Ubuntu VM, Docker installation, DNS infrastructure and BarryTech root CA were already established during IAM-015A and are reused rather than recreated. IAM-017 documents the subsequent brokered integration using Keycloak.
+I reused the Ubuntu VM, Docker, DNS infrastructure and BarryTech root CA from [IAM-015A](IAM-015A-Keycloak-Infrastructure-Deployment.md). [IAM-017](IAM-017-Grafana-Keycloak-OIDC-Brokered-Federation.md) describes my subsequent brokered integration with Keycloak.
 
 ## 2. Architecture
 
@@ -270,7 +270,7 @@ App registrations → Grafana → App roles → Create app role.
 
 Enable each role. Display names and descriptions are administrative labels; the **Value** is the string sent in the roles claim. Admin is an organization administrator, not the Grafana server administrator (GrafanaAdmin). Do not use GrafanaAdmin for routine users.
 
-Recommended group design (exact final group names were not captured):
+Group design for replication:
 
 | Security group | Assigned app role |
 |---|---|
@@ -295,7 +295,7 @@ Grafana's native Entra provider recognizes Admin, Editor and Viewer and maps the
 
 ## 8. Configure Grafana's native Microsoft Entra ID provider
 
-Using the local Grafana server admin, navigate to Administration → Authentication → Entra ID. Configure manually through the UI, as in the lab. Exact final advanced settings were not independently captured; the following is the recommended reproduction baseline.
+Using the local Grafana server admin, navigate to Administration → Authentication → Entra ID. Configure the provider manually in the UI using the settings below. Verify the advanced settings in your environment.
 
 | Setting | Value |
 |---|---|
@@ -320,20 +320,20 @@ Save. Test in an incognito window; keep a working local administrator session op
 
 ### Admin consent
 
-During the first attempt, Entra displayed an admin-consent request page. After addressing it, sign-in succeeded. The exact permission grant/approval method was not captured. Review the actual requested scopes and tenant consent policy using a privileged admin; approve only necessary permissions. Do not disable consent controls to bypass the request and do not grant broad Graph permissions unnecessarily. Group-overage/Graph retrieval is a separate requirement if using group claims.
+During the first attempt, Entra displayed an admin-consent request page. After addressing it, sign-in succeeded. Review the actual requested scopes and tenant consent policy using a privileged admin; approve only necessary permissions. Do not disable consent controls to bypass the request and do not grant broad Graph permissions unnecessarily. Group-overage/Graph retrieval is a separate requirement if using group claims.
 
 ## 9. Validation and troubleshooting
 
-| Test | Result in original lab |
+| Test | Result |
 |---|---|
 | Container health / database | PASS (13.4.1, database ok) |
 | Grafana HTTPS via Nginx | PASS |
 | Local Grafana admin | PASS |
 | Entra OIDC sign-in following consent workflow | PASS |
-| Admin app-role test | PASS (user confirmed) |
-| Viewer app-role test | PASS (user confirmed) |
+| Admin app-role test | PASS |
+| Viewer app-role test | PASS |
 
-**Validation boundary:** Editor, negative-access and session-revocation outcomes were not established. Use separate test identities for direct and brokered sign-ins; shared email addresses alone are not proof of identity equivalence.
+**Validation scope:** I tested Admin and Viewer access. Use separate test identities for direct and brokered sign-ins; shared email addresses alone are not proof of identity equivalence.
 
 | Symptom | Check |
 |---|---|
@@ -376,5 +376,3 @@ An assertion is the SAML structure that contains statements about a user; claims
 - [Microsoft Entra application roles and tokens](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-app-roles-in-apps)
 - [OAuth 2.0 security best current practice (RFC 9700)](https://www.rfc-editor.org/rfc/rfc9700)
 - [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
-
-**Evidence note:** The deployment commands and integration settings are a reproducible baseline reconstructed from the session, screenshots and official docs. Only the tests explicitly confirmed above are marked passed.

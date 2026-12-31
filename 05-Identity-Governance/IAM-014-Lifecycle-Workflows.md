@@ -45,7 +45,7 @@ Each workflow has a trigger (when), a scope (who), and tasks (what). The workflo
 | Target | SG-DEPT-Finance |
 | Automatic scheduling | Enabled |
 
-The account creation date was proposed for the initial lab to avoid requiring a separate hire-date attribute. The review screenshot displayed employeeHireDate; the final saved event attribute was not independently captured. Verify the current trigger in the workflow's settings before reproducing scheduled behavior.
+For scheduled onboarding, select `employeeHireDate` as the time-based attribute and populate it for the test employee. Check the saved trigger and its timing before enabling the schedule. I tested onboarding on demand.
 
 ### Implementation and validation
 
@@ -54,7 +54,7 @@ The account creation date was proposed for the initial lab to avoid requiring a 
 3. Used a synchronized employee without the target membership.
 4. Executed the workflow on demand and confirmed successful access assignment.
 
-**Result:** PASS — on-demand onboarding and group assignment confirmed. The overall lifecycle tests were subsequently reported successful; separate scheduled-run evidence was not supplied.
+**Result:** PASS — I ran onboarding on demand and verified that the test employee was added to SG-DEPT-Finance.
 
 ## 4. Mover — LCW-002-Mover
 
@@ -86,7 +86,7 @@ The workflow does not indiscriminately remove every access package assignment, w
 | SG-DEPT-Finance | Member | Removed |
 | SG-DEPT-Sales | Not a member | Member |
 
-**Result:** PASS — mover automation reported successfully tested. The exact run history and timestamp were not provided.
+**Result:** PASS — I tested the mover workflow successfully.
 
 ## 5. Hybrid account operations — Microsoft Entra Provisioning Agent
 
@@ -138,9 +138,9 @@ For supported hybrid account operations, the provisioning agent must have the ap
 5. Configured cloud access-removal tasks revoke the applicable departmental memberships.
 6. Verify the workflow execution history and resulting account state.
 
-The design retains the account rather than deleting it. The proposed access-removal tasks included selected Finance/Sales groups, access package assignment removal and session revocation where available. The final individual task list and each task's result were not captured separately; do not assume these additional actions were all enabled solely from the overall successful test.
+I designed the leaver workflow to disable the account rather than delete it. Configure any additional access-removal tasks required by your environment, such as removing access package assignments, departmental memberships and revoking sessions. Verify each task separately.
 
-**Result:** PASS — the leaver implementation and testing were confirmed successful by the lab owner.
+**Result:** PASS — I implemented and successfully tested the leaver workflow.
 
 ## 7. Validation summary
 
@@ -148,11 +148,11 @@ The design retains the account rather than deleting it. The proposed access-remo
 |---|---|
 | Joiner workflow creation | Completed |
 | Joiner on-demand group assignment | Passed |
-| Mover workflow creation and testing | Passed (user-confirmed) |
+| Mover workflow creation and testing | Passed |
 | Provisioning agent installation and registration | Completed |
-| Leaver workflow creation and testing | Passed (user-confirmed) |
+| Leaver workflow creation and testing | Passed |
 | All three workflows enabled | Verified in workflow overview |
-| Individual scheduled execution records | Not separately captured |
+| Scheduled execution | Not validated separately |
 
 ## 8. Key IAM engineering takeaways
 

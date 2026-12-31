@@ -2,7 +2,7 @@
 
 ## Objective
 
-Deploy Windows Server 2022 as a Proxmox virtual machine and join it to the existing `corp.barry-tech.com` Active Directory domain. This is preparation for promoting DC02 as a second writable domain controller, improving AD DS and DNS availability.
+I deployed Windows Server 2022 as a Proxmox virtual machine and joined it to the existing `corp.barry-tech.com` Active Directory domain. This is preparation for promoting DC02 as a second writable domain controller, improving AD DS and DNS availability.
 
 ## Lab environment
 
@@ -38,7 +38,7 @@ Deploy Windows Server 2022 as a Proxmox virtual machine and join it to the exist
 
 **Lesson learned:** Active Directory relies on internal DNS to locate domain controllers. Disabling IPv6 resolved this issue in my lab, but it is not a general requirement for Active Directory.
 
-## Commands used and useful evidence
+## Verification commands
 
 ```powershell
 # Resolve DC01 explicitly through the internal DNS server
