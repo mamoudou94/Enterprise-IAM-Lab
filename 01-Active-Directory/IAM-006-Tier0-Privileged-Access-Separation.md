@@ -57,7 +57,11 @@ I configured both group memberships and enabled AccountNotDelegated. Use the com
 5. Verify the OU link is enabled and that eligible computer accounts have **Read** and **Apply Group Policy** permissions. The policy applies to computers within the Member Servers OU scope.
 6. Ensure the recovery administrator is not in the denied group, including nested memberships. Keep an authorized administrative session open.
 
-**Important:** Do not put the Tier 0 user group in security filtering in place of the computer account. These are computer configuration settings. Do not link this policy to Domain Controllers or Tier 0 Servers.
+**How I scoped the GPO:** I linked the GPO to the Member Servers OU and retained `Authenticated Users` in Security Filtering so eligible computer accounts in that OU could receive and apply the computer policy. Within User Rights Assignment, I added `GG-T0-AD-Admins` to both deny logon settings to prevent Tier 0 administrators from signing in to lower-tier servers. I kept domain controllers and Tier 0 servers outside this GPO's scope.
+
+- **GPO link:** Determines where the policy is in scope.
+- **Security Filtering:** Determines which computer accounts can receive and apply this policy.
+- **User Rights Assignment:** Determines which users or groups are denied console or RDP access.
 
 ## 4. Step 3 — Configure deny logon rights (DC01)
 
