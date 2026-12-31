@@ -6,7 +6,7 @@ I installed Docker Engine and Compose on an existing standalone Ubuntu applicati
 
 Prerequisites: an existing Ubuntu Server with sudo and console access. AD domain join is not required.
 
-This runbook records the working configuration and a clean-build sequence, not every intermediate troubleshooting attempt. Replace example credentials with unique secrets. Commands labeled Ubuntu run on SRV-APP01 unless stated otherwise; Windows commands run on the indicated Windows workstation.
+The steps below reproduce my deployment. I ran the Linux commands on SRV-APP01 and the Windows commands on my Windows workstation. Use your own passwords, addresses and hostnames when rebuilding the lab.
 
 ## 2. Architecture
 
@@ -17,8 +17,8 @@ flowchart TD
     N -->|"HTTP via 127.0.0.1:8080"| K["Keycloak container"]
     K -->|"PostgreSQL TCP 5432 on Docker network"| P["PostgreSQL 17"]
     P --> V["Persistent named volume"]
-    C["BarryTech Lab Root CA"] -.->|"Signs TLS certificate"| N
-    C -.->|"Public CA certificate trusted"| W
+    C["BarryTech Lab Root CA"] -.->|"Issues Keycloak server certificate"| N
+    C -.->|"Root certificate trusted by Windows"| W
     E["Microsoft Entra ID — future SAML IdP"] -.-> K
 ```
 
@@ -39,11 +39,28 @@ flowchart TD
 | TLS certificate | Signed by BarryTech Lab Root CA |
 | Application URL | `https://keycloak.corp.barry-tech.com` (internal network only) |
 
-Do not publish TCP 443 or 22 to the Internet. Keycloak HTTP is loopback-bound; PostgreSQL has no host port mapping. The private CA is for lab use, not a production PKI.
+### How the components work together
+
+| Component | Why I used it |
+|---|---|
+| Ubuntu Server | Hosts the application and supporting services. |
+| Docker Engine | Runs Keycloak and PostgreSQL in separate containers. |
+| Docker Compose | Defines both containers, their configuration, network and database volume in one YAML file. |
+| Keycloak | Provides authentication, single sign-on and identity federation. |
+| PostgreSQL | Stores the Keycloak configuration, realms, users and clients so the configuration survives container replacement. |
+| Nginx | Receives HTTPS requests and forwards them to Keycloak on the same server. |
+| Active Directory DNS | Resolves the Keycloak hostname to the Ubuntu server's IP address. |
+| Private certificate authority (CA) | Issues the server certificate used by Nginx so that my Windows workstation can trust the HTTPS connection. |
+
+When I open `https://keycloak.corp.barry-tech.com`, DNS resolves the hostname to `192.168.1.150`. Nginx receives the request over HTTPS on port 443, handles TLS encryption and forwards the request to Keycloak over HTTP at `127.0.0.1:8080`. Keycloak connects to PostgreSQL over the private Docker network.
+
+I limited this deployment to my internal lab network. I kept the Keycloak HTTP port accessible only from the server itself and did not publish a PostgreSQL port on the host. Neither HTTPS (443) nor SSH (22) needs to be exposed to the Internet for this lab.
 
 ## 3. Persistent networking and internal DNS
 
-Start with an installed Ubuntu Server, local sudo access, and console access. Confirm that the static IP is unused and reserved or excluded from DHCP. Check the hostname, network interface, MAC address, and existing Netplan file before applying the configuration below. From the **server console**, not SSH, back up the existing file before changing it:
+I configured a static IP address on Ubuntu so that the Keycloak DNS record would continue to point to the same server after a reboot. I also configured both domain controllers as DNS servers so Ubuntu could resolve internal resources.
+
+First, check the existing server and network configuration from the server console. Make sure the chosen IP address is available and excluded from the DHCP pool.
 
 ```bash
 hostnamectl
@@ -53,7 +70,15 @@ ls /etc/netplan/
 timedatectl
 ```
 
-Confirm the clock is synchronized for TLS and future SAML/OIDC. If the Netplan filename or NIC differs on your server, adapt the commands and YAML accordingly.
+| Command | Purpose |
+|---|---|
+| `hostnamectl` | Check the server hostname and operating system. |
+| `ip -br addr` | Identify network interfaces and their IP addresses. |
+| `ip link show ens18` | Check the MAC address of the interface used in my lab. |
+| `ls /etc/netplan/` | Identify the existing persistent network configuration file. |
+| `timedatectl` | Check system time and synchronization, which are important for certificate and token validity. |
+
+Netplan is Ubuntu's network configuration utility. I backed up the existing YAML file, then edited it to configure the static address, gateway and DNS. Use the actual interface name, MAC address and Netplan filename on your server. Make the change from the console so a network misconfiguration does not lock you out of SSH.
 
 ```bash
 sudo cp /etc/netplan/00-installer-config.yaml /etc/netplan/00-installer-config.yaml.bak
@@ -83,7 +108,16 @@ network:
           via: 192.168.1.254
 ```
 
-**Rebuild note:** substitute the MAC of the actual interface if it differs. The router advertisement override suppresses extra IPv6 DNS servers (networkd backend) without disabling IPv6. Do not add public DNS servers to this internal interface; DC DNS forwarders resolve public names. If using a different Netplan renderer/version, verify support before applying.
+The main settings in this file are:
+
+- `addresses`: the static IPv4 address and subnet prefix.
+- `nameservers`: DC01 and DC02 resolve internal names and forward public DNS queries.
+- `search`: the internal domain suffix.
+- `routes`: the default gateway used to reach other networks.
+- `match` and `set-name`: identify the network interface by MAC address and name it ens18.
+- `ra-overrides: use-dns: false`: prevents router advertisements from adding other IPv6 DNS servers with the networkd backend. This does not disable IPv6; check support if using another Netplan renderer or version.
+
+Apply the configuration and verify both internal and external name resolution:
 
 ```bash
 sudo netplan generate
@@ -95,14 +129,14 @@ getent hosts google.com
 getent hosts dc01.corp.barry-tech.com
 ```
 
-The following DNS A records were manually created in DC01 DNS Manager > Forward Lookup Zones > corp.barry-tech.com > New Host (A or AAAA):
+I created two DNS A records on DC01: **DNS Manager > Forward Lookup Zones > corp.barry-tech.com > New Host (A or AAAA)**. An A record maps a hostname to an IPv4 address:
 
 | Record | IP | Purpose |
 |---|---|---|
 | srv-app01 | 192.168.1.150 | Ubuntu host |
 | keycloak | 192.168.1.150 | Keycloak HTTPS virtual host |
 
-Grafana is not yet deployed; create its record when needed. Both DCs should resolve Keycloak. Test from a Windows domain workstation:
+Test DNS resolution from a Windows domain workstation. Both domain controllers should return the same Keycloak IP address:
 
 ```powershell
 Resolve-DnsName srv-app01.corp.barry-tech.com
@@ -144,9 +178,11 @@ sudo docker compose version
 sudo docker run --rm hello-world
 ```
 
-Expected: Hello from Docker! The original test succeeded. Retain sudo-based administration rather than granting a user membership in the root-equivalent docker group.
+The hello-world container returned a successful message, confirming Docker was working. I used sudo to manage Docker.
 
 ## 5. Deploy Keycloak and PostgreSQL
+
+Docker Compose lets me launch both services together. Keycloak uses PostgreSQL instead of its development database so its configuration is stored in a persistent database volume.
 
 ### Project directory and credentials
 
@@ -235,12 +271,52 @@ Browse to http://localhost:8080 and sign in with the temporary admin credentials
 2. Credentials > Set password; set Temporary Off for the initial lab login. Role mapping > Assign role > Filter by realm roles > admin (global superuser). This is privileged; do not assign it to employee accounts.
 3. Test the new account in a private browser window before deleting the bootstrap account. Confirm full administration access. I verified permanent administrator sign-in. Remove the temporary bootstrap account only after testing the permanent administrator.
 4. Delete temporary admin after verifying permanent access; remove bootstrap variables from Compose and the temporary admin secret line from .env. Keep POSTGRES_PASSWORD.
-5. Manage realms > Create realm, name barrytech, enabled On. Realm settings > General > Display name BarryTech. Keep user self-registration off; keep optional SCIM API, Organizations, UMA, fine-grained admin permissions off at this stage. No external IdP or application client has yet been configured.
+5. Manage realms > Create realm, name barrytech, enabled On. Realm settings > General > Display name BarryTech. Keep user self-registration off; keep optional SCIM API, Organizations, UMA, fine-grained admin permissions off at this stage. At this stage I had not configured an external IdP or application client; those are covered in the subsequent federation exercises.
 6. Retain Require SSL External requests during bootstrap. Once HTTPS is verified, change to All requests as a recommended hardening step, then retest (recommended hardening).
 
 ## 6. Create the private CA and Keycloak TLS certificate
 
-A private CA was used because the lab had no AD CS. For a rebuild of an existing deployment, **reuse the securely backed-up CA**, rather than generating a new CA that invalidates existing trust. Create a new CA only for a genuinely new trust domain. In production, keep the CA separate from the application host and offline. In this lab the encrypted CA key was generated on SRV-APP01 for convenience; move its backup to secure offline storage after issuing certificates.
+### Why I created a CA
+
+I wanted my internal Keycloak website to use trusted HTTPS. My lab did not have Active Directory Certificate Services (AD CS), and the hostname belongs to my internal DNS namespace. I used OpenSSL to create a private certificate authority called **BarryTech Lab Root CA** and issue a server certificate for Keycloak.
+
+Public Key Infrastructure (PKI) is the system of keys, certificates, certificate authorities and trust used to establish digital identities. A certificate authority (CA) is an entity that issues and digitally signs certificates. A certificate binds an identity (such as a server hostname) to a public key. A private key is the secret part of the key pair and is used to prove ownership or create signatures.
+
+### Understand the certificate files
+
+| File / concept | Purpose |
+|---|---|
+| `barrytech-root-ca.key` | The CA's encrypted private key. I use it to sign the root certificate and issue server certificates. It must remain private. |
+| `barrytech-root-ca.crt` | The self-signed root certificate containing the CA's public key. I import this into the Windows trusted root store to establish trust. |
+| `keycloak.key` | Keycloak's separate server private key, used by Nginx during the TLS handshake. |
+| `keycloak.csr` | Certificate Signing Request (CSR). It contains the server's public key and requested identity, signed with the server private key. It is a request, not an issued certificate. |
+| `keycloak.ext` | Defines the server certificate's intended use and DNS Subject Alternative Name (SAN). |
+| `keycloak.crt` | The server (leaf) certificate issued by my CA. Nginx presents it to clients connecting over HTTPS. |
+| `barrytech-root-ca.srl` | Serial-number file used by OpenSSL when issuing certificates with these commands. |
+
+### Certificate signing and trust
+
+```mermaid
+flowchart TD
+    R["CA private key"] -->|"Self-signs"| C["BarryTech Root CA certificate"]
+    K["Server private key"] -->|"Creates and signs request"| Q["Keycloak CSR"]
+    Q --> L["Keycloak server certificate"]
+    R -->|"Signs server certificate"| L
+    C -->|"Import public certificate"| W["Windows trusted root store"]
+    L -->|"Install with server private key"| N["Nginx"]
+    N -->|"Presents server certificate over HTTPS"| W
+    C -.->|"Public key verifies issuer signature"| L
+```
+
+The root certificate is self-signed because it is the starting point of my trust chain. I explicitly trust that root on my workstation. When Nginx presents the Keycloak certificate, the browser verifies that the certificate was issued by the trusted CA, matches the requested hostname, is within its validity period, and that the server possesses the corresponding private key.
+
+In a larger PKI, a root CA normally signs intermediate CA certificates, which can then issue server certificates. I used a simpler two-level trust chain (root CA directly signs leaf certificates) for this lab; there is no intermediate CA in my configuration.
+
+### Step 1 — Create the root CA
+
+I generated an encrypted RSA private key and created a self-signed root certificate with a ten-year validity. The CA extensions allow it to sign certificates and certificate revocation lists; `pathlen:0` limits the chain to leaf certificates below this CA.
+
+For an existing deployment, reuse the original securely backed-up CA rather than replacing it with a new root that clients do not trust. I created mine on SRV-APP01 for this lab; a production root CA should be separately protected and normally kept offline.
 
 ```bash
 mkdir -p ~/iam-lab/pki
@@ -261,9 +337,11 @@ openssl req -x509 -new -sha256 \
 openssl x509 -in barrytech-root-ca.crt -noout -subject -issuer -dates
 ```
 
-Original root validity: Dec 24, 2026 to Dec 21, 2036 UTC. Protect the CA passphrase separately. Do not copy the CA private key into Nginx, cloud portals, GitHub, or client trust stores.
+The output shows the issuer, subject and validity dates. The root's issuer and subject are the same because it is self-signed. Keep the CA private key and its passphrase protected and backed up separately. Only the public root certificate is distributed to clients.
 
-Issue the leaf certificate:
+### Step 2 — Create the server key and CSR, then sign the server certificate
+
+I generated a separate RSA key pair for the Keycloak HTTPS endpoint and created a CSR. The Common Name (CN) describes the certificate subject. The Subject Alternative Name (SAN) identifies the DNS hostname that browsers check against the URL. The CA then signs the certificate with its own private key; the Keycloak private key is not used to sign the issued certificate.
 
 ```bash
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out keycloak.key
@@ -285,9 +363,13 @@ openssl verify -CAfile barrytech-root-ca.crt -purpose sslserver \
   -verify_hostname keycloak.corp.barry-tech.com keycloak.crt
 ```
 
-Expected: `keycloak.crt: OK` (confirmed). The leaf key is unencrypted for unattended Nginx restarts; protect with restricted filesystem permissions. Record leaf expiration and renew before expiry. A TLS certificate secures HTTPS; it is not the SAML signing certificate used to establish federation trust.
+Here, `openssl genpkey` creates the private key, `openssl req -new` creates the CSR, `openssl x509 -req` issues the certificate using the CA key, and `openssl verify` checks the issued certificate.
 
-### Trust the CA on the Windows testing workstation
+The verification returned `keycloak.crt: OK`. This verifies the certificate against my root CA for server authentication and the expected hostname. The leaf certificate is valid for 365 days. Renew it before expiry with the same trusted CA. I left the server private key unencrypted so Nginx can restart without a passphrase, and restricted access to the key file.
+
+### Step 3 — Trust the CA on the Windows testing workstation
+
+A private root CA is not automatically trusted by Windows. I imported the **public root certificate**, not the server certificate or either private key, into the Windows Current User trusted root store. This allows browsers using that store to trust certificates issued by my CA. The file hash check below confirms the transferred file matches the one on my server.
 
 On Ubuntu, record the SHA-256 file hash:
 
@@ -308,11 +390,21 @@ Compare the hashes over a trusted channel. Only if they match:
 certutil -user -addstore Root "$HOME\Downloads\barrytech-root-ca.crt"
 ```
 
-Check certmgr.msc > Current User > Trusted Root Certification Authorities > Certificates > BarryTech Lab Root CA. This only trusts the CA for that Windows user, not other VMs or devices. Do not distribute the private key. Remove this trust when no longer needed.
+I verified the root certificate in **certmgr.msc > Trusted Root Certification Authorities > Certificates > BarryTech Lab Root CA**. This installs trust for my Windows user only. Other clients need to trust the same CA separately, for example through a trusted root certificate deployment policy.
+
+### HTTPS certificate vs. SAML signing certificate
+
+| Certificate | What it is used for | Where it is used |
+|---|---|---|
+| Root CA certificate | Establishes trust in certificates issued by my CA. | Windows trusted root store. |
+| Keycloak TLS certificate | Identifies the HTTPS server and enables authenticated, encrypted communication. | Nginx, together with the server private key. |
+| Entra SAML signing certificate | Provides the public key Keycloak uses to verify that a SAML response/assertion was signed by the trusted Entra identity provider and was not modified. | Entra enterprise application SAML configuration and Keycloak identity provider configuration. |
+
+These are independent trust relationships. My CA signs the HTTPS server certificate. In the SAML integration, Entra signs SAML messages using its own signing private key, and Keycloak validates the signatures using the corresponding public signing certificate. The SAML signing certificate does not establish browser HTTPS trust. See IAM-015B for the federation configuration.
 
 ## 7. Configure HTTPS with host Nginx
 
-Install Nginx on Ubuntu (not in a Docker container in the implemented design):
+I installed Nginx directly on Ubuntu as a reverse proxy. It listens for HTTPS requests on port 443 using the Keycloak server certificate and private key. Nginx decrypts the incoming TLS traffic and forwards the HTTP request to Keycloak on localhost. This is called **TLS termination**. The forwarded headers let Keycloak know that the original browser request used HTTPS and the public-facing hostname (internal to my lab).
 
 ```bash
 sudo apt install -y nginx
@@ -381,7 +473,7 @@ Edit the same Compose file in ~/iam-lab/keycloak. Keep the PostgreSQL service an
         condition: service_healthy
 ```
 
-The final .env retains POSTGRES_PASSWORD only. Never publish it. Keycloak's start command uses production mode with TLS terminated by the host proxy; local HTTP remains enabled for the proxy hop. Proxy headers are overwritten by Nginx. The internal HTTP port remains loopback-bound.
+The final .env retains POSTGRES_PASSWORD only. I switched Keycloak from development mode (start-dev) to production mode (start). Nginx handles HTTPS, so Keycloak keeps HTTP enabled for the local proxy connection only. The hostname and forwarded headers ensure that Keycloak generates the correct HTTPS links.
 
 ```bash
 cd ~/iam-lab/keycloak
@@ -499,6 +591,8 @@ Continue to [IAM-015B](IAM-015B-SAML-Federation-Entra-ID-Keycloak.md) for the im
 - [PostgreSQL official container image](https://hub.docker.com/_/postgres)
 - [Nginx HTTPS configuration](https://nginx.org/en/docs/http/configuring_https_servers.html)
 - [OpenSSL request and certificate options](https://docs.openssl.org/master/man1/openssl-req/)
+- [OpenSSL certificate issuance and signing](https://docs.openssl.org/master/man1/openssl-x509/)
+- [Microsoft Entra SAML token signing](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/certificate-signing-options)
 - [Netplan YAML configuration](https://netplan.readthedocs.io/en/latest/netplan-yaml/)
 - [Windows NRPT rule](https://learn.microsoft.com/en-us/powershell/module/dnsclient/add-dnsclientnrptrule)
 - [Windows certutil](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil)
